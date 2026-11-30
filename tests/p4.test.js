@@ -291,3 +291,22 @@ test('salons par jeu : créés une seule fois, cachés aux non-joueurs, rôles s
   assert.deepEqual(s.removed, ['Fortnite']);
   settings.set('onboarding.games', null);
 });
+
+test('organisation : 45 salons gardés, aucun en double, JEUX placée après GAMING et ARCHIVES en bas', async () => {
+  const { ChannelType } = require('discord.js');
+  const config = require('../config/server');
+  const keys = config.categories.flatMap((c) => c.channels.map((x) => x.key));
+  assert.equal(keys.length, 45);
+  assert.equal(new Set(keys).size, 45, 'chaque salon dans une seule catégorie');
+  assert.ok(config.categories.find((c) => c.name.includes('LIVE & CLIPS')).formerNames.includes('📡 配信 ・ STREAM'), 'ancienne catégorie renommée, pas recréée');
+  // Ordre des catégories
+  const { orderCategories } = require('../src/builder');
+  const cats = [...config.categories.map((c) => c.name), '🕹️ 遊戯 ・ JEUX', '🗄️ ARCHIVES'].reverse();
+  const channels = new Collection(cats.map((name, k) => [`k${k}`, { id: `k${k}`, name, type: ChannelType.GuildCategory }]));
+  let positions = null;
+  await orderCategories({ channels: { cache: channels, setPositions: async (p) => (positions = p) } });
+  const names = positions.map((p) => channels.get(p.channel).name);
+  assert.equal(names[names.indexOf('🎮 遊 ・ GAMING') + 1], '🕹️ 遊戯 ・ JEUX');
+  assert.equal(names.at(-1), '🗄️ ARCHIVES');
+  assert.equal(names[0], '📊 統計 ・ STATS');
+});

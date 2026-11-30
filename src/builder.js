@@ -210,6 +210,29 @@ async function ensureChannels(guild, log = console.log) {
       await channel.setPosition(chPos++).catch(() => {});
     }
   }
+  await orderCategories(guild);
+}
+
+/**
+ * Ordre final des catégories : celui de config/server.js, avec 🕹️ JEUX (salons par jeu) juste après la
+ * catégorie GAMING et 🗄️ ARCHIVES tout en bas. Les catégories créées à la main ne bougent pas.
+ */
+async function orderCategories(guild) {
+  const isCat = (c) => c.type === ChannelType.GuildCategory;
+  const byName = (names) => guild.channels.cache.find((c) => isCat(c) && names.includes(c.name));
+  const ordered = [];
+  for (const catDef of config.categories) {
+    const c = byName([catDef.name, ...(catDef.formerNames ?? [])]);
+    if (c) ordered.push(c);
+    if (catDef.gameChannelsAfter) {
+      const games = byName([require('./gamechannels').CATEGORY]);
+      if (games) ordered.push(games);
+    }
+  }
+  const archives = byName([require('./insights').ARCHIVE_NAME]);
+  if (archives) ordered.push(archives);
+  if (ordered.length < 2) return;
+  await guild.channels.setPositions(ordered.map((c, k) => ({ channel: c.id, position: k }))).catch(() => {});
 }
 
 /** Publie un message du bot, ou modifie celui déjà publié (même titre d'embed). */
@@ -343,4 +366,4 @@ async function buildAll(guild, log = console.log) {
   await require('./automod').ensureAutoMod(guild, log);
 }
 
-module.exports = { upsertBotMessage, buildAll, plan, ensureRoles, ensureChannels, postMessages, configureGuild, buildOverwrites };
+module.exports = { orderCategories, upsertBotMessage, buildAll, plan, ensureRoles, ensureChannels, postMessages, configureGuild, buildOverwrites };

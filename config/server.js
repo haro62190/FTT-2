@@ -96,49 +96,72 @@ module.exports = {
       ],
     },
     {
+      // L'arrivée : ce qu'un nouveau voit en premier
       name: '⛩️ 入口 ・ ENTRÉE',
       formerNames: ['📌 ACCUEIL'],
       channels: [
         { key: 'welcome', name: '🏮┃bienvenue', formerNames: ['👋・bienvenue'], type: 'text', access: 'public-readonly', topic: 'Les nouveaux arrivants sont accueillis ici !' },
         { key: 'rules', name: '⛩️┃règlement', formerNames: ['📜・règlement'], type: 'text', access: 'public-readonly', topic: 'Lis le règlement et clique sur le bouton pour accéder au serveur.' },
         { key: 'guide', name: '📖┃guide', type: 'text', access: 'public-readonly', topic: 'Le guide du serveur et de toutes les commandes (/guide pour le relire).' },
-        { key: 'announcements', name: '📡┃annonces', formerNames: ['📢・annonces'], type: 'announcement', access: 'members-readonly', topic: 'Les annonces importantes de la chaîne.' },
-        { key: 'live', name: '🔴┃en-live', formerNames: ['🔴・en-live'], type: 'text', access: 'members-readonly', topic: 'Alerte automatique quand je suis en live (Twitch / TikTok).' },
-        { key: 'tiktok', name: '📱┃tiktok', formerNames: ['📱・tiktok'], type: 'text', access: 'members-readonly', topic: 'Mes nouvelles vidéos TikTok, postées automatiquement.' },
-        { key: 'youtube', name: '▶️┃youtube', type: 'text', access: 'members-readonly', topic: 'Mes nouvelles vidéos et Shorts YouTube, postés automatiquement.' },
         { key: 'roles', name: '🎴┃rôles', formerNames: ['🎭・rôles'], type: 'text', access: 'members-readonly', topic: 'Choisis tes rôles et tes notifications.' },
       ],
     },
     {
+      // Tout ce qui est publié automatiquement : annonces, lives, planning, vidéos
+      name: '📡 告知 ・ ANNONCES',
+      channels: [
+        { key: 'announcements', name: '📡┃annonces', formerNames: ['📢・annonces'], type: 'announcement', access: 'members-readonly', topic: 'Les annonces importantes de la chaîne.' },
+        { key: 'live', name: '🔴┃en-live', formerNames: ['🔴・en-live'], type: 'text', access: 'members-readonly', topic: 'Alerte automatique quand je suis en live (Twitch / TikTok).' },
+        { key: 'schedule', name: '🗓️┃planning', formerNames: ['📅・planning'], type: 'text', access: 'members-readonly', topic: 'Le planning des streams de la semaine.' },
+        { key: 'youtube', name: '▶️┃youtube', type: 'text', access: 'members-readonly', topic: 'Mes nouvelles vidéos et Shorts YouTube, postés automatiquement.' },
+        { key: 'tiktok', name: '📱┃tiktok', formerNames: ['📱・tiktok'], type: 'text', access: 'members-readonly', topic: 'Mes nouvelles vidéos TikTok, postées automatiquement.' },
+      ],
+    },
+    {
+      // Le cœur de la commu
       name: '🏯 道場 ・ LE DOJO',
       formerNames: ['🏙️ 街 ・ LA VILLE', '💬 COMMUNAUTÉ'],
       channels: [
         { key: 'general', name: '🍜┃discussion', formerNames: ['💬・discussion'], type: 'text', access: 'members', topic: 'Discussion générale, sois cool 😎' },
         { key: 'media', name: '📸┃médias', formerNames: ['🖼️・médias'], type: 'text', access: 'members', topic: 'Images, vidéos, liens sympas.' },
         { key: 'memes', name: '👾┃memes', formerNames: ['😂・memes'], type: 'text', access: 'members' },
-        { key: 'gaming', name: '🕹️┃gaming', formerNames: ['🎮・gaming'], type: 'text', access: 'members', topic: 'Parle de tes jeux du moment.' },
-        { key: 'music', name: '🎧┃musique', formerNames: ['🎵・musique'], type: 'text', access: 'members' },
+        { key: 'fanart', name: '🖌️┃fan-art', formerNames: ['🎨・fan-art'], type: 'text', access: 'members' },
+        { key: 'suggestions', name: '💡┃suggestions', formerNames: ['💡・suggestions'], type: 'text', access: 'members', topic: 'Idées de jeux, de défis ou d\'améliorations pour la chaîne.' },
         { key: 'hall_of_fame', name: '🏯┃hall-of-fame', type: 'text', access: 'members-readonly', topic: 'Les meilleurs messages du dojo (⚔️ x5 pour y entrer).' },
         { key: 'bot_commands', name: '🤖┃commandes', formerNames: ['🤖・commandes-bot'], type: 'text', access: 'members' },
       ],
     },
     {
+      // Jouer ensemble (les salons par jeu 🕹️ 遊戯 ・ JEUX sont placés juste après)
       name: '🎮 遊 ・ GAMING',
+      gameChannelsAfter: true,
       channels: [
+        { key: 'gaming', name: '🕹️┃gaming', formerNames: ['🎮・gaming'], type: 'text', access: 'members', topic: 'Parle de tes jeux du moment.' },
         { key: 'lfg', name: '🎮┃recherche-joueurs', type: 'text', access: 'members-readonly', topic: 'Cherche des coéquipiers : /recherche jeu: plateforme: — ton profil joueur : /joueur profil' },
         { key: 'tournaments', name: '🏆┃tournois', type: 'text', access: 'members-readonly', topic: 'Inscriptions, tableaux et résultats des tournois de la commu.' },
         { key: 'nights', name: '🌙┃soirées-gaming', type: 'text', access: 'members-readonly', topic: 'Les soirées gaming : réserve ta place avec le bouton. /calendrier pour tout voir.' },
       ],
     },
     {
-      name: '📡 配信 ・ STREAM',
-      formerNames: ['📺 STREAM'],
+      // Pendant et après les lives
+      name: '📺 配信 ・ LIVE & CLIPS',
+      formerNames: ['📡 配信 ・ STREAM', '📺 STREAM'],
       channels: [
-        { key: 'schedule', name: '🗓️┃planning', formerNames: ['📅・planning'], type: 'text', access: 'members-readonly', topic: 'Le planning des streams de la semaine.' },
-        { key: 'clips', name: '🎬┃clips', formerNames: ['✂️・clips'], type: 'text', access: 'members', topic: 'Partage tes meilleurs clips du stream !' },
-        { key: 'fanart', name: '🖌️┃fan-art', formerNames: ['🎨・fan-art'], type: 'text', access: 'members' },
         { key: 'live_games', name: '🎲┃jeux-du-live', type: 'text', access: 'members-readonly', topic: 'Quiz, pronostics et votes pendant les lives : clique sur les boutons !' },
-        { key: 'suggestions', name: '💡┃suggestions', formerNames: ['💡・suggestions'], type: 'text', access: 'members', topic: 'Idées de jeux, de défis ou d\'améliorations pour la chaîne.' },
+        { key: 'clips', name: '🎬┃clips', formerNames: ['✂️・clips'], type: 'text', access: 'members', topic: 'Partage tes meilleurs clips du stream !' },
+      ],
+    },
+    {
+      name: '🎧 音 ・ VOCAUX',
+      formerNames: ['🔊 VOCAUX'],
+      channels: [
+        { key: 'music', name: '🎧┃musique', formerNames: ['🎵・musique'], type: 'text', access: 'members' },
+        { key: 'voice_create', name: '➕ Créer ton vocal', type: 'voice', access: 'members' },
+        { key: 'voice_general', name: '🌃 Shibuya', formerNames: ['🔊 Général'], type: 'voice', access: 'members' },
+        { key: 'voice_gaming1', name: '🎮 Akihabara #1', formerNames: ['🎮 Gaming #1'], type: 'voice', access: 'members', userLimit: 5 },
+        { key: 'voice_gaming2', name: '🎮 Akihabara #2', formerNames: ['🎮 Gaming #2'], type: 'voice', access: 'members', userLimit: 5 },
+        { key: 'voice_watch', name: '📺 Shinjuku ・ Watch party', formerNames: ['📺 Watch party'], type: 'voice', access: 'members' },
+        { key: 'voice_afk', name: '💤 Ryokan ・ AFK', formerNames: ['💤 AFK'], type: 'voice', access: 'members' },
       ],
     },
     {
@@ -150,18 +173,6 @@ module.exports = {
       ],
     },
     {
-      name: '🎧 音 ・ VOCAUX',
-      formerNames: ['🔊 VOCAUX'],
-      channels: [
-        { key: 'voice_create', name: '➕ Créer ton vocal', type: 'voice', access: 'members' },
-        { key: 'voice_general', name: '🌃 Shibuya', formerNames: ['🔊 Général'], type: 'voice', access: 'members' },
-        { key: 'voice_gaming1', name: '🎮 Akihabara #1', formerNames: ['🎮 Gaming #1'], type: 'voice', access: 'members', userLimit: 5 },
-        { key: 'voice_gaming2', name: '🎮 Akihabara #2', formerNames: ['🎮 Gaming #2'], type: 'voice', access: 'members', userLimit: 5 },
-        { key: 'voice_watch', name: '📺 Shinjuku ・ Watch party', formerNames: ['📺 Watch party'], type: 'voice', access: 'members' },
-        { key: 'voice_afk', name: '💤 Ryokan ・ AFK', formerNames: ['💤 AFK'], type: 'voice', access: 'members' },
-      ],
-    },
-    {
       name: '🎫 支援 ・ SUPPORT',
       channels: [
         { key: 'tickets', name: '🎫┃ouvrir-un-ticket', type: 'text', access: 'members-readonly', topic: 'Besoin d\'aide ? Clique sur le bouton pour ouvrir un ticket privé avec le staff.' },
@@ -169,17 +180,24 @@ module.exports = {
       ],
     },
     {
+      // Discussions du staff
       name: '🛡️ 守 ・ STAFF',
       formerNames: ['🛡️ MODÉRATION'],
       channels: [
         { key: 'mod_chat', name: '🛡️┃staff', formerNames: ['🛡️・mod-chat'], type: 'text', access: 'staff' },
         { key: 'guide_staff', name: '📘┃guide-staff', type: 'text', access: 'staff', topic: 'Les commandes et réflexes du staff.' },
-        { key: 'security_alerts', name: '🚨┃alertes-sécurité', formerNames: ['🚨・alertes-sécurité'], type: 'text', access: 'staff', topic: 'Anti-raid / anti-nuke : alertes importantes.' },
-        { key: 'mod_logs', name: '📋┃logs', formerNames: ['📋・logs'], type: 'text', access: 'staff', topic: 'Kicks, bans, mutes, rôles, pseudos, salons, messages supprimés/modifiés…' },
-        { key: 'db_backups', name: '💾┃sauvegardes', type: 'text', access: 'staff-senior', topic: 'Copie quotidienne de la base du bot (à garder !).' },
         { key: 'reports', name: '🚩┃signalements', type: 'text', access: 'staff', topic: 'Signalements des membres (/signaler) : prends-les en charge avec les boutons.' },
         { key: 'applications', name: '📝┃candidatures', type: 'text', access: 'staff-senior', topic: 'Candidatures modérateur / streamer partenaire (/candidature).' },
+      ],
+    },
+    {
+      // Journaux automatiques (staff seulement)
+      name: '📜 記録 ・ LOGS',
+      channels: [
+        { key: 'security_alerts', name: '🚨┃alertes-sécurité', formerNames: ['🚨・alertes-sécurité'], type: 'text', access: 'staff', topic: 'Anti-raid / anti-nuke : alertes importantes.' },
+        { key: 'mod_logs', name: '📋┃logs', formerNames: ['📋・logs'], type: 'text', access: 'staff', topic: 'Kicks, bans, mutes, rôles, pseudos, salons, messages supprimés/modifiés…' },
         { key: 'voice_logs', name: '🔊┃logs-vocal', formerNames: ['🔊・logs-vocal'], type: 'text', access: 'staff', topic: 'Arrivées, départs et déconnexions des vocaux.' },
+        { key: 'db_backups', name: '💾┃sauvegardes', type: 'text', access: 'staff-senior', topic: 'Copie quotidienne de la base du bot (à garder !).' },
       ],
     },
   ],
