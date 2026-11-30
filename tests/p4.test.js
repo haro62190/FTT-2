@@ -238,3 +238,56 @@ test('vocal temporaire : permissions manquantes nommées clairement', () => {
   const ok = { permissionsFor: () => new PermissionsBitField([P.ViewChannel, P.Connect, P.ManageChannels, P.MoveMembers]) };
   assert.deepEqual(tv.missingIn(guild, ok), []);
 });
+
+test('salons par jeu : créés une seule fois, cachés aux non-joueurs, rôles synchronisés', async () => {
+  const { ChannelType, PermissionsBitField, PermissionFlagsBits: P } = require('discord.js');
+  const gc = require('../src/gamechannels');
+  const settings = require('../src/settings');
+  const { db } = require('../src/store');
+  settings.set('onboarding.games', ['Fortnite', 'Call of Duty / Warzone']);
+  db.gameChannels = {};
+  const roles = new Collection();
+  const channels = new Collection();
+  let n = 0;
+  const me = { permissions: new PermissionsBitField([P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.ManageChannels, P.ManageRoles]) };
+  const guild = {
+    client: { user: { id: 'bot' } },
+    members: { me },
+    roles: {
+      everyone: { id: 'G' },
+      cache: roles,
+      create: async (o) => {
+        const r = { id: `r${++n}`, name: o.name, editable: true, members: new Collection() };
+        roles.set(r.id, r);
+        return r;
+      },
+    },
+    channels: {
+      cache: channels,
+      create: async (o) => {
+        const c = { id: `c${++n}`, name: o.name, type: o.type, parentId: o.parent, overwrites: o.permissionOverwrites };
+        channels.set(c.id, c);
+        return c;
+      },
+    },
+  };
+  const r1 = await gc.ensure(guild);
+  assert.equal(r1.errors.length, 0);
+  const texts = [...channels.values()].filter((c) => c.type === ChannelType.GuildText);
+  assert.deepEqual(texts.map((c) => c.name).sort(), ['🕹️┃call-of-duty-warzone', '🕹️┃fortnite']);
+  assert.ok([...channels.values()].some((c) => c.type === ChannelType.GuildCategory && c.name === gc.CATEGORY));
+  const ow = texts[0].overwrites;
+  assert.deepEqual(ow[0].deny, [P.ViewChannel], 'caché à @everyone');
+  assert.ok(!ow[1].allow.includes(P.ManageMessages), 'pas de permission que le bot n\'a pas');
+  const r2 = await gc.ensure(guild);
+  assert.equal(r2.created.length, 0, 'deuxième passage : rien en double');
+  // Rôles d'un membre
+  const given = new Set();
+  const member = { guild, roles: { cache: { has: (id) => given.has(id) }, add: async (r) => given.add(r.id), remove: async (r) => given.delete(r.id) } };
+  let s = await gc.syncMember(member, ['Fortnite']);
+  assert.deepEqual(s.added, ['Fortnite']);
+  s = await gc.syncMember(member, ['Call of Duty / Warzone']);
+  assert.deepEqual(s.added, ['Call of Duty / Warzone']);
+  assert.deepEqual(s.removed, ['Fortnite']);
+  settings.set('onboarding.games', null);
+});

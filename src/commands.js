@@ -422,6 +422,7 @@ commands.push(
   ...require('./onboarding').commands,
   ...require('./guardian').commands,
   ...require('./notify').commands,
+  ...require('./gamechannels').commands,
 );
 
 // /help = /aide

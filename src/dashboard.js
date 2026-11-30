@@ -144,6 +144,7 @@ const NAV = [
   ['/tournois', '🏆 Tournois'],
   ['/soirees', '🌙 Soirées, défis & calendrier'],
   ['/equipes', '👥 Équipes & inscriptions'],
+  ['/salons-jeux', '🕹️ Salons par jeu'],
   ['#', 'Stream'],
   ['/notifications', '📡 Twitch, TikTok & YouTube'],
   ['/lives', '📺 Lives & statistiques'],
