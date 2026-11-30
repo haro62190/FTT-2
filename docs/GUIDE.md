@@ -61,6 +61,7 @@ Tape `/` dans n'importe quel salon pour voir toutes les commandes, ou `/guide` p
 | `/serveur` | Infos sur le serveur |
 | `/sondage question: choix: A ; B ; C [duree:2h] [anonyme:] [multiple:] [resultats_en_direct:]` | Sondage anonyme avec date limite et résultats automatiques |
 | `/accueil` | Choisir tes intérêts et tes jeux : guide et rôles sur mesure |
+| `/jeux` | Choisir tes jeux : tu vois leurs salons 🕹️ |
 | `/notifications` | Tes mentions, les MP du bot que tu acceptes, heures calmes, maximum par jour |
 | `/guide [staff:]` | Le guide du serveur et de toutes les commandes |
 | `/merci membre: [raison:]` | Remercier un membre qui t'a aidé (+1 réputation) |
@@ -283,6 +284,7 @@ Tape `/` dans n'importe quel salon pour voir toutes les commandes, ou `/guide` p
 
 | Commande | Ce qu'elle fait |
 |---|---|
+| `/jeux-salons` | Créer les salons et rôles des jeux de la liste (staff) |
 | `/guardian` | 🛡️ Contrôle complet du bot avec corrections proposées (staff) |
 | `/emoji ajouter image: [nom:]` · `/emoji supprimer nom:` · `/emoji liste` | Émojis personnalisés du serveur (statiques ou GIF animés) |
 | `/backup creer [nom:]` | Créer une sauvegarde |

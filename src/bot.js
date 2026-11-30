@@ -209,7 +209,7 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 // ───────────────────────── Boutons ─────────────────────────
 
 // Modules avec boutons / menus / formulaires (chacun reconnaît ses propres identifiants)
-const INTERACTIVE = ['./gaming', './tournaments', './nights', './livegames', './applications', './reports', './polls', './onboarding', './notify', './insights'];
+const INTERACTIVE = ['./gaming', './tournaments', './nights', './livegames', './applications', './reports', './polls', './onboarding', './notify', './insights', './gamechannels'];
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.inGuild()) return;

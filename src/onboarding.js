@@ -79,7 +79,8 @@ function guide(guild, c) {
     const gaming = require('./gaming');
     const lines = c.games.map((g) => {
       const n = gaming.findPlayers({ game: g }).length;
-      return `• **${g}** — ${n > 1 ? `${n - 1} autre(s) ronin(s) y jouent` : 'sois le premier à lancer une partie !'} → \`/recherche jeu:${g.split(' / ')[0]}\``;
+      const salon = require('./gamechannels').channelFor(guild, g);
+      return `• **${g}**${salon ? ` ${salon}` : ''} — ${n > 1 ? `${n - 1} autre(s) ronin(s) y jouent` : 'sois le premier à lancer une partie !'} → \`/recherche jeu:${g.split(' / ')[0]}\``;
     });
     embed.addFields({ name: '🕹️ Tes jeux', value: lines.join('\n').slice(0, 1024) });
   }
@@ -104,6 +105,9 @@ async function apply(member, c) {
     for (const g of c.games) if (!p.games.some((x) => x.toLowerCase() === g.toLowerCase())) p.games.push(g);
     p.games = p.games.slice(0, 15);
   }
+  // Rôles des jeux choisis (et donc l'accès à leurs salons 🕹️┃…)
+  const gc = await require('./gamechannels').syncMember(member, c.games).catch(() => ({ added: [] }));
+  added.push(...gc.added.map((g) => require('./gamechannels').roleName(g)));
   c.doneAt = Date.now();
   save();
   require('./feed').member(member.id, '🧭', `Accueil personnalisé : ${c.interests.length} intérêt(s), ${c.games.length} jeu(x)`);

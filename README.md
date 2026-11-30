@@ -455,6 +455,10 @@ Toutes les 5 minutes, le gardien contrôle : connexion Discord, permissions et p
 - **🛠️ Mode maintenance** : couper temporairement certaines fonctions (et réserver les commandes au staff), avec fin automatique ; les réglages ne sont pas touchés et les protections restent actives.
 - **🔍 Comparer deux sauvegardes** (page *💾 Sauvegardes*) : rôles, salons, paramètres du serveur et réglages qui ont changé.
 
+## 🕹️ Salons par jeu
+
+Un salon et un rôle par jeu de la liste d'accueil (Warzone, Fortnite, Minecraft…), dans la catégorie 🕹️ 遊戯 ・ JEUX. **Chaque salon n'est visible que par ceux qui jouent à ce jeu** (et le staff) : pas de serveur encombré. Création : `/jeux-salons` (staff) ou le site (*🕹️ Salons par jeu*) ; les membres choisissent leurs jeux avec `/jeux` ou `/accueil`. Liste des jeux : page *🏮 Bienvenue & départ*. Rien n'est supprimé automatiquement.
+
 ## 🔔 Notifications sans excès
 
 - `/notifications` : chaque membre choisit les annonces qui le mentionnent (rôles 🔴 Live, ▶️ YouTube…), les MP du bot qu'il accepte (rappels, suggestions, recherche de joueurs, parrainage, signalements), des **heures calmes** (les MP qui peuvent attendre partent ensuite, les rappels horaires sont abandonnés) et un **maximum de MP par jour** (6 par défaut). Les messages de modération sont toujours envoyés.

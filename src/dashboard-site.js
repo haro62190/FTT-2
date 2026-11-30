@@ -44,6 +44,28 @@ module.exports = ({ esc, csrf, fetchMembers, memberName, fmtDate }) => {
       return '✅ Page vitrine mise à jour.';
     },
 
+    // ───────────────────────── Salons par jeu ─────────────────────────
+    '/salons-jeux'(guild, sess) {
+      const gc = require('./gamechannels');
+      const games = require('./onboarding').gameList();
+      const rows = games.map((g) => {
+        const role = gc.roleFor(guild, g);
+        const ch = gc.channelFor(guild, g);
+        return `<tr><td><b>${esc(g)}</b></td><td>${ch ? `#${esc(ch.name)}` : '<span class="muted">à créer</span>'}</td><td>${role ? `${role.members?.size ?? 0} joueur(s)` : '—'}</td></tr>`;
+      });
+      return {
+        title: '🕹️ Salons par jeu',
+        body: `<div class="card"><p>Un salon par jeu de la liste d'accueil, <b>visible seulement par ceux qui y jouent</b> (et le staff) : chacun ne voit que ses jeux. Les membres choisissent leurs jeux avec <code>/jeux</code> ou <code>/accueil</code>. La liste des jeux se modifie sur <a href="/bienvenue">🏮 Bienvenue &amp; départ</a>.</p>
+        <form method="post">${csrf(sess)}${hidden('action', 'ensure')}<button>Créer les salons et rôles manquants</button></form>
+        <p class="muted">Rien n'est jamais supprimé automatiquement : si tu retires un jeu de la liste, son salon reste (supprime-le à la main si besoin).</p></div>
+        <div class="card"><table><tr><th>Jeu</th><th>Salon</th><th>Joueurs</th></tr>${rows.join('')}</table></div>`,
+      };
+    },
+    async 'POST /salons-jeux'(guild) {
+      const r = await require('./gamechannels').ensure(guild);
+      return `🕹️ ${r.created.length ? `${r.created.length} élément(s) créé(s)` : 'Rien à créer'} · ${r.ok.length} salon(s) déjà en place${r.errors.length ? ` · ⚠️ ${r.errors.slice(0, 3).join(' · ')}` : ''}.`;
+    },
+
     // ───────────────────────── Salons inactifs ─────────────────────────
     '/salons-inactifs'(guild, sess) {
       const ins = require('./insights');
