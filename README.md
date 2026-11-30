@@ -323,9 +323,9 @@ Chaque grade ne peut sanctionner que les grades en dessous du sien. Tous voient 
 - **📖┃guide** (visible par tous) : comment débuter, XP, ryō, saisons, tout ce qu'on peut faire sans commande, et la liste des commandes des membres.
 - **📘┃guide-staff** : réflexes du staff et commandes de modération / administration.
 - **`/guide`** (et `/guide staff:True`) : le guide en message privé.
-- **[docs/GUIDE.md](docs/GUIDE.md)** : version écrite.
+- **[docs/GUIDE.md](docs/GUIDE.md)** : guide des Ronins (membres) ; **[docs/GUIDE-STAFF.md](docs/GUIDE-STAFF.md)** : guide du staff (modération et administration).
 
-Les listes sont **générées à partir des commandes du bot** : `/setup` remet le guide à jour, et `npm run guide` régénère `docs/GUIDE.md`.
+Les listes sont **générées à partir des commandes du bot** : `/setup` remet le guide à jour, et `npm run guide` régénère les deux fichiers. Une commande staff, ou une sous-commande marquée « (staff) », n'apparaît que dans le guide du staff.
 
 ## 🩺 Fiabilité
 
