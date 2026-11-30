@@ -80,6 +80,7 @@ async function ensure(guild, log = () => {}) {
     }
   }
   save();
+  if (out.created.length) await require('./builder').orderCategories(guild).catch(() => {});
   return out;
 }
 

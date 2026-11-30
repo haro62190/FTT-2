@@ -12,26 +12,33 @@ Thème **samouraï cyberpunk** : noir, rouge néon et gris. Tout passe réelleme
 
 ```
 📊 統計 ・ STATS                (compteurs, visibles par tous)
-   👥 Membres : 128   🟣 Twitch : 1 234   📱 TikTok : 5,6 k
-⛩️ 入口 ・ ENTRÉE              (visible par tout le monde)
-   🏮┃bienvenue                message d'accueil automatique
-   ⛩️┃règlement                règlement + bouton « J'accepte » → débloque le serveur
-   📡┃annonces  🔴┃en-live  📱┃tiktok  🎴┃rôles
+   👥 Membres : 128   🟣 Twitch : 1 234   📱 TikTok : 5,6 k   ▶️ YouTube : 980
+⛩️ 入口 ・ ENTRÉE              (l'arrivée, visible par tout le monde)
+   🏮┃bienvenue  ⛩️┃règlement (bouton « J'accepte » → débloque le serveur)  📖┃guide  🎴┃rôles
+📡 告知 ・ ANNONCES             (publié automatiquement)
+   📡┃annonces  🔴┃en-live  🗓️┃planning  ▶️┃youtube  📱┃tiktok
 🏯 道場 ・ LE DOJO             (membres ayant accepté le règlement)
-   🍜┃discussion  📸┃médias  👾┃memes  🕹️┃gaming  🎧┃musique  🤖┃commandes
-📡 配信 ・ STREAM
-   🗓️┃planning  🎬┃clips  🖌️┃fan-art  💡┃suggestions
+   🍜┃discussion  📸┃médias  👾┃memes  🖌️┃fan-art  💡┃suggestions  🏯┃hall-of-fame  🤖┃commandes
+🎮 遊 ・ GAMING
+   🕹️┃gaming  🎮┃recherche-joueurs  🏆┃tournois  🌙┃soirées-gaming
+🕹️ 遊戯 ・ JEUX                 (un salon par jeu, visible par ses joueurs : /jeux)
+📺 配信 ・ LIVE & CLIPS
+   🎲┃jeux-du-live  🎬┃clips
+🎧 音 ・ VOCAUX
+   🎧┃musique  ➕ Créer ton vocal  🌃 Shibuya  🎮 Akihabara #1 / #2  📺 Shinjuku ・ Watch party  💤 Ryokan ・ AFK
 🩸 特別 ・ VIP & ABONNÉS        (VIP, abonnés Twitch, streamers, staff)
    🩸┃salon-vip   🩸 Lounge VIP
-🎧 音 ・ VOCAUX
-   ➕ Créer ton vocal  🌃 Shibuya  🎮 Akihabara #1 / #2  📺 Shinjuku ・ Watch party  💤 Ryokan ・ AFK
 🎫 支援 ・ SUPPORT
-   🎫┃ouvrir-un-ticket          + un salon privé par ticket
+   🎫┃ouvrir-un-ticket (+ un salon privé par ticket)  🏚️┃cachot
 🛡️ 守 ・ STAFF                  (modérateurs uniquement)
-   🛡️┃staff  🚨┃alertes-sécurité  📋┃logs  🔊┃logs-vocal
+   🛡️┃staff  📘┃guide-staff  🚩┃signalements  📝┃candidatures
+📜 記録 ・ LOGS                 (journaux automatiques, staff)
+   🚨┃alertes-sécurité  📋┃logs  🔊┃logs-vocal  💾┃sauvegardes
 ```
 
-Kanji des catégories : 入口 = entrée, 道場 = dojo, 配信 = stream, 特別 = spécial, 音 = son, 支援 = assistance, 守 = protection ; les vocaux portent des noms de quartiers de Tokyo.
+Kanji des catégories : 入口 = entrée, 告知 = annonce, 道場 = dojo, 遊 = jeu, 遊戯 = jeux, 配信 = diffusion, 特別 = spécial, 音 = son, 支援 = assistance, 守 = protection, 記録 = archives ; les vocaux portent des noms de quartiers de Tokyo.
+
+La réorganisation ne supprime rien : `/setup` **déplace** les salons existants (mêmes salons, mêmes messages, mêmes permissions) et renomme les anciennes catégories.
 
 **Rôles (du plus haut au plus bas) :** 👑 Chef · 🏯 Gardien · 🛡️ Modérateur · 🔰 Sentinelle · 🤝 Amis (accès à tous les vocaux) · 🎥 Streamer (accès VIP) · 🩸 VIP · ⭐ Abonné Twitch · 🏯 Daimyō (niv. 30) · ⚔️ Samouraï (niv. 15) · 🗡️ Ashigaru (niv. 5) · ⚔️ Ronin (règlement accepté) · et en libre-service : 🔴 Notif Live · 📱 Notif TikTok · 📢 Notif Annonces · 🕹️ Joueur · 🎨 Artiste.
 
