@@ -3,34 +3,61 @@
  *  - 📖┃guide        : guide des membres (publié par /setup)
  *  - 📘┃guide-staff  : guide du staff
  *  - /guide          : le guide en message privé éphémère
- *  - docs/GUIDE.md   : version écrite (npm run guide)
+ *  - docs/GUIDE.md        : guide des Ronins (membres), version écrite (npm run guide)
+ *  - docs/GUIDE-STAFF.md  : guide du staff (modération et administration)
+ * Une commande « staff », ou une sous-commande / option dont la description contient « (staff) »,
+ * n'apparaît QUE dans le guide du staff.
  */
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits: P, SlashCommandBuilder, ApplicationCommandOptionType: T } = require('discord.js');
 const { BRAND_COLOR, findChannel } = require('./shared');
 
 // Ordre et présentation des catégories
 const MEMBER_CATEGORIES = ['🎉 Général', '⭐ Niveaux', '💰 Ryō & jeux', '🎉 Animation', '🎵 Musique', '🎮 Gaming', '📺 Stream', '📊 Statistiques', '🎫 Tickets'];
+// Guide du staff : la modération d'abord
+const STAFF_CATEGORIES = ['🛡️ Modération', '📢 Staff', '🎫 Tickets', '🎉 Animation', '🎮 Gaming', '📺 Stream', '⭐ Niveaux', '💰 Ryō & jeux', '📊 Statistiques', '🏯 Kensei', '💾 Sauvegardes'];
+const isStaffText = (d) => /\(staff\)|réservé au staff/i.test(String(d ?? ''));
 
-/** « /play musique: [source:] » ou une ligne par sous-commande */
-function usage(cmd) {
+/**
+ * Lignes d'une commande pour un public : « /play musique: [source:] » ou une ligne par sous-commande.
+ * Les sous-commandes et options marquées « (staff) » ne vont que dans le guide du staff.
+ */
+function usage(cmd, audience = 'member') {
   const j = cmd.data.toJSON();
-  const opts = (list = []) => list.map((o) => (o.required ? `${o.name}:` : `[${o.name}:]`)).join(' ');
+  const forMembers = audience === 'member';
+  const opts = (list = []) =>
+    list
+      .filter((o) => !(forMembers && isStaffText(o.description)))
+      .map((o) => (o.required ? `${o.name}:` : `[${o.name}:]`))
+      .join(' ');
   const subs = (j.options ?? []).filter((o) => o.type === T.Subcommand);
-  if (!subs.length) return [{ text: `/${j.name}${j.options?.length ? ` ${opts(j.options)}` : ''}`, desc: j.description }];
-  return subs.map((s) => ({ text: `/${j.name} ${s.name}${s.options?.length ? ` ${opts(s.options)}` : ''}`, desc: s.description }));
+  if (!subs.length) {
+    const o = opts(j.options);
+    return [{ text: `/${j.name}${o ? ` ${o}` : ''}`, desc: j.description }];
+  }
+  return subs
+    .filter((s) => cmd.staff || (forMembers ? !isStaffText(s.description) : isStaffText(s.description)))
+    .map((s) => {
+      const o = opts(s.options);
+      return { text: `/${j.name} ${s.name}${o ? ` ${o}` : ''}`, desc: s.description.replace(/\s*\(staff\)/i, '') };
+    });
 }
 
 function sections(audience) {
   const { commands } = require('./commands');
-  const isMember = (c) => !c.staff;
-  const pick = commands.filter((c) => (audience === 'staff' ? c.staff : isMember(c)) && c.data.name !== 'aide');
   const groups = new Map();
-  for (const c of pick) {
+  for (const c of commands) {
+    if (c.data.name === 'aide') continue;
+    // Guide des membres : commandes non staff ; guide du staff : commandes staff + sous-commandes « (staff) » des autres
+    if (audience === 'member' && c.staff) continue;
+    const lines = audience === 'staff' && !c.staff ? usage(c, 'staff') : usage(c, audience);
+    if (audience === 'staff' && !c.staff && !(c.data.toJSON().options ?? []).some((o) => o.type === T.Subcommand)) continue;
+    if (!lines.length) continue;
     if (!groups.has(c.category)) groups.set(c.category, []);
-    groups.get(c.category).push(...usage(c));
+    groups.get(c.category).push(...lines);
   }
+  const ref = audience === 'staff' ? STAFF_CATEGORIES : MEMBER_CATEGORIES;
   const order = (cat) => {
-    const i = MEMBER_CATEGORIES.indexOf(cat);
+    const i = ref.indexOf(cat);
     return i === -1 ? 99 : i;
   };
   return [...groups.entries()].sort((a, b) => order(a[0]) - order(b[0]));
@@ -133,10 +160,10 @@ function embeds(guild, audience = 'member') {
     list.push(new EmbedBuilder().setColor(BRAND_COLOR).setTitle('📖 道 ・ Guide du dojo').setDescription(intro(guild)));
     list.push(new EmbedBuilder().setColor(BRAND_COLOR).setTitle('🏮 Ce que tu peux faire sans commande').setDescription(features(guild)));
   } else {
-    list.push(new EmbedBuilder().setColor(0x8b0000).setTitle('📘 Guide du staff').setDescription(STAFF_TIPS));
+    list.push(new EmbedBuilder().setColor(0x8b0000).setTitle('📘 Guide du staff ・ modération').setDescription(STAFF_TIPS));
   }
   // Un embed par groupe de catégories, en restant sous 25 champs et ~5500 caractères
-  let current = new EmbedBuilder().setColor(audience === 'member' ? BRAND_COLOR : 0x8b0000).setTitle(audience === 'member' ? '⌨️ Les commandes' : '🛡️ Commandes du staff');
+  let current = new EmbedBuilder().setColor(audience === 'member' ? BRAND_COLOR : 0x8b0000).setTitle(audience === 'member' ? '⌨️ Les commandes des Ronins' : '🛡️ Commandes du staff (modération et administration)');
   let size = 0;
   for (const [cat, lines] of sections(audience)) {
     for (const f of fieldsFor(cat, lines)) {
@@ -183,18 +210,32 @@ async function post(guild, log = console.log) {
   }
 }
 
-/** Version Markdown (docs/GUIDE.md) */
-function markdown() {
+/** Version Markdown : 'member' → docs/GUIDE.md (Ronins), 'staff' → docs/GUIDE-STAFF.md */
+function markdown(audience = 'member') {
   const strip = (s) => s.replace(/<#[^>]+>/g, '');
   const block = (audience) =>
     sections(audience)
       .map(([cat, lines]) => `### ${cat}\n\n| Commande | Ce qu'elle fait |\n|---|---|\n${lines.map((l) => `| \`${l.text}\` | ${l.desc} |`).join('\n')}`)
       .join('\n\n');
-  return `# 📖 Guide des commandes — 剣聖 Kensei
+  if (audience === 'staff') {
+    return `# 🛡️ Guide du staff — 剣聖 Kensei
 
-> Généré automatiquement à partir du bot (\`npm run guide\`). Dans Discord : salon 📖┃guide ou \`/guide\`.
+> Réservé au staff (modération et administration). Généré automatiquement (\`npm run guide\`). Dans Discord : salon 📘┃guide-staff ou \`/guide staff:true\`. Le guide des membres : [GUIDE.md](GUIDE.md).
 
-## Pour tout le monde
+## Réflexes
+
+${STAFF_TIPS}
+
+## Commandes
+
+${block('staff')}
+`;
+  }
+  return `# 📖 Guide des Ronins — 剣聖 Kensei
+
+> Généré automatiquement à partir du bot (\`npm run guide\`). Dans Discord : salon 📖┃guide ou \`/guide\`. Staff : voir [GUIDE-STAFF.md](GUIDE-STAFF.md).
+
+## Pour commencer
 
 ${strip(intro(null))}
 
@@ -202,15 +243,9 @@ ${strip(intro(null))}
 
 ${strip(features(null))}
 
-## Commandes des membres
+## Les commandes
 
 ${block('member')}
-
-## Commandes du staff
-
-${STAFF_TIPS}
-
-${block('staff')}
 `;
 }
 

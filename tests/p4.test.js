@@ -310,3 +310,19 @@ test('organisation : 45 salons gardés, aucun en double, JEUX placée après GAM
   assert.equal(names.at(-1), '🗄️ ARCHIVES');
   assert.equal(names[0], '📊 統計 ・ STATS');
 });
+
+test('guides : les Ronins ne voient pas les commandes du staff, le staff commence par la modération', () => {
+  const guide = require('../src/guide');
+  const member = guide.sections('member').flatMap(([, l]) => l.map((x) => x.text));
+  const staff = guide.sections('staff');
+  const staffLines = staff.flatMap(([, l]) => l.map((x) => x.text));
+  for (const t of ['/ban', '/kick', '/warn', '/stats rafraichir', '/stats tiktok', '/setup', '/guardian']) {
+    assert.ok(!member.some((m) => m.startsWith(t)), `${t} absent du guide des Ronins`);
+    assert.ok(staffLines.some((m) => m.startsWith(t)), `${t} présent dans le guide du staff`);
+  }
+  assert.ok(member.some((m) => m.startsWith('/stats voir')), '/stats voir reste pour tous');
+  assert.ok(!member.some((m) => m.includes('[staff:]')), 'option staff masquée aux membres');
+  assert.equal(staff[0][0], '🛡️ Modération');
+  assert.ok(!guide.markdown('member').includes('/ban'));
+  assert.ok(guide.markdown('staff').includes('/ban'));
+});
