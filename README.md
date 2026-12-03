@@ -19,6 +19,8 @@ Thème **samouraï cyberpunk** : noir, rouge néon et gris. Tout passe réelleme
    📡┃annonces  🔴┃en-live  🗓️┃planning  ▶️┃youtube  📱┃tiktok
 🏯 道場 ・ LE DOJO             (membres ayant accepté le règlement)
    🍜┃discussion  📸┃médias  👾┃memes  🖌️┃fan-art  💡┃suggestions  🏯┃hall-of-fame  🤖┃commandes
+🛠️ 工房 ・ ATELIER
+   🖨️┃impression-3d  💻┃tech
 🎮 遊 ・ GAMING
    🕹️┃gaming  🎮┃recherche-joueurs  🏆┃tournois  🌙┃soirées-gaming
 🕹️ 遊戯 ・ JEUX                 (un salon par jeu, visible par ses joueurs : /jeux)
@@ -36,7 +38,7 @@ Thème **samouraï cyberpunk** : noir, rouge néon et gris. Tout passe réelleme
    🚨┃alertes-sécurité  📋┃logs  🔊┃logs-vocal  💾┃sauvegardes
 ```
 
-Kanji des catégories : 入口 = entrée, 告知 = annonce, 道場 = dojo, 遊 = jeu, 遊戯 = jeux, 配信 = diffusion, 特別 = spécial, 音 = son, 支援 = assistance, 守 = protection, 記録 = archives ; les vocaux portent des noms de quartiers de Tokyo.
+Kanji des catégories : 入口 = entrée, 告知 = annonce, 道場 = dojo, 工房 = atelier, 遊 = jeu, 遊戯 = jeux, 配信 = diffusion, 特別 = spécial, 音 = son, 支援 = assistance, 守 = protection, 記録 = archives ; les vocaux portent des noms de quartiers de Tokyo.
 
 La réorganisation ne supprime rien : `/setup` **déplace** les salons existants (mêmes salons, mêmes messages, mêmes permissions) et renomme les anciennes catégories.
 
