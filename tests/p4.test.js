@@ -292,12 +292,12 @@ test('salons par jeu : créés une seule fois, cachés aux non-joueurs, rôles s
   settings.set('onboarding.games', null);
 });
 
-test('organisation : 45 salons gardés, aucun en double, JEUX placée après GAMING et ARCHIVES en bas', async () => {
+test('organisation : 47 salons (45 + atelier), aucun en double, JEUX placée après GAMING et ARCHIVES en bas', async () => {
   const { ChannelType } = require('discord.js');
   const config = require('../config/server');
   const keys = config.categories.flatMap((c) => c.channels.map((x) => x.key));
-  assert.equal(keys.length, 45);
-  assert.equal(new Set(keys).size, 45, 'chaque salon dans une seule catégorie');
+  assert.equal(keys.length, 47);
+  assert.equal(new Set(keys).size, 47, 'chaque salon dans une seule catégorie');
   assert.ok(config.categories.find((c) => c.name.includes('LIVE & CLIPS')).formerNames.includes('📡 配信 ・ STREAM'), 'ancienne catégorie renommée, pas recréée');
   // Ordre des catégories
   const { orderCategories } = require('../src/builder');

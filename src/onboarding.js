@@ -17,6 +17,7 @@ const INTERESTS = [
   { key: 'clips', label: 'Clips, TikTok & YouTube', emoji: '🎬', role: null, channels: ['clips', 'tiktok', 'youtube'], tips: ['`/notifications` : choisis d\'être prévenu des TikTok, vidéos YouTube et lives (et quand).'] },
   { key: 'music', label: 'Musique en vocal', emoji: '🎵', role: null, channels: ['music', 'voice_general'], tips: ['`/play musique:` dans un vocal pour lancer un morceau.'] },
   { key: 'art', label: 'Création & fan-art', emoji: '🎨', role: 'artist', channels: ['fanart', 'media'], tips: ['Les plus belles créations peuvent finir dans le 🏯 Hall of Fame (⚔️ ×5).'] },
+  { key: 'tech', label: 'Tech & impression 3D', emoji: '🛠️', role: null, channels: ['printing3d', 'tech'], tips: ['Montre tes prints, ton setup ou ton PC, et demande un coup de main quand ça coince.'] },
   { key: 'chat', label: 'Discuter & se faire des potes', emoji: '💬', role: null, channels: ['general', 'memes'], tips: ['`/rang` : ton niveau, tu gagnes de l\'XP en discutant et en vocal.'] },
 ];
 

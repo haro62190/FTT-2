@@ -132,6 +132,14 @@ module.exports = {
       ],
     },
     {
+      // Créer et bricoler : impression 3D, PC, setups, électronique
+      name: '🛠️ 工房 ・ ATELIER',
+      channels: [
+        { key: 'printing3d', name: '🖨️┃impression-3d', type: 'text', access: 'members', topic: 'Impression 3D : tes prints, réglages, slicers, filaments, modèles à partager et entraide.' },
+        { key: 'tech', name: '💻┃tech', type: 'text', access: 'members', topic: 'Tech : PC, montages, setups, matos, logiciels, électronique et coups de main.' },
+      ],
+    },
+    {
       // Jouer ensemble (les salons par jeu 🕹️ 遊戯 ・ JEUX sont placés juste après)
       name: '🎮 遊 ・ GAMING',
       gameChannelsAfter: true,
