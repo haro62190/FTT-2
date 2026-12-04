@@ -31,9 +31,17 @@ function usage(guild) {
   return { max, statics: all.filter((e) => !e.animated).length, animated: all.filter((e) => e.animated).length };
 }
 
+/** Discord sépare « Créer des expressions » (ajouter) et « Gérer les expressions » (modifier, supprimer). */
+const NO_CREATE = '⛔ Le bot n\'a pas la permission **Créer des expressions** : Paramètres du serveur → Rôles → rôle du bot → active « Créer des expressions » et « Gérer les expressions ».';
+const canCreate = (guild) => {
+  const p = guild.members?.me?.permissions;
+  return !p || p.has(P.Administrator) || p.has(P.CreateGuildExpressions);
+};
+
 /** Vérifie puis ajoute un émoji. Renvoie l'émoji créé. */
 async function add(guild, { name, data, by = null }) {
   name = String(name ?? '').trim();
+  if (!canCreate(guild)) throw new Error(NO_CREATE);
   if (!NAME.test(name)) throw new Error('Nom invalide : 2 à 32 caractères, lettres, chiffres ou _ (sans espace ni accent).');
   if (!Buffer.isBuffer(data) || !data.length) throw new Error('Image manquante.');
   if (data.length > MAX_BYTES) throw new Error(`Image trop lourde (${Math.ceil(data.length / 1024)} Ko) : 256 Ko maximum.`);
@@ -63,8 +71,12 @@ async function installPack(guild, by = null) {
   const path = require('path');
   const dir = path.join(__dirname, '..', 'assets', 'emojis');
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort() : [];
-  await guild.emojis.fetch();
   const out = { added: [], skipped: [], errors: [] };
+  if (!canCreate(guild)) {
+    out.errors.push(NO_CREATE);
+    return out;
+  }
+  await guild.emojis.fetch();
   for (const f of files) {
     const name = f.replace(/\.png$/, '');
     if (guild.emojis.cache.some((e) => e.name === name)) {
@@ -132,6 +144,7 @@ const commands = [
       try {
         if (sub === 'pack') {
           const r = await installPack(i.guild, i.user.username);
+          if (!r.added.length && r.errors.length) return i.editReply(r.errors[0].startsWith('⛔') ? r.errors[0] : `❌ Aucun émoji ajouté :\n⚠️ ${r.errors.slice(0, 3).join('\n⚠️ ')}`);
           return i.editReply(`😀 Pack d'émojis : ${r.added.length ? `ajouté ${r.added.map((e) => `${e}`).join(' ')}` : 'rien de nouveau'}${r.skipped.length ? ` · déjà là : ${r.skipped.length}` : ''}${r.errors.length ? `\n⚠️ ${r.errors.slice(0, 3).join('\n⚠️ ')}` : ''}`);
         }
         if (sub === 'supprimer') {

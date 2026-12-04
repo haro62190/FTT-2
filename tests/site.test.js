@@ -131,3 +131,16 @@ test('émojis : le pack d\'émojis du serveur s\'installe (seulement ce qui manq
   assert.ok(!created.includes('pog'));
   assert.equal(r.errors.length, 0, 'toutes les images respectent les règles Discord');
 });
+
+test('émojis : sans « Créer des expressions », un seul message clair (pas une erreur par émoji)', async () => {
+  const { Collection, PermissionsBitField, PermissionFlagsBits: P } = require('discord.js');
+  const em = require('../src/emojis');
+  const guild = { premiumTier: 0, members: { me: { permissions: new PermissionsBitField([P.ManageGuildExpressions]) } }, emojis: { cache: new Collection(), fetch: async () => {}, create: async () => assert.fail('ne doit rien créer') } };
+  const r = await em.installPack(guild, 'test');
+  assert.equal(r.added.length, 0);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /Créer des expressions/);
+  await assert.rejects(em.add(guild, { name: 'x_test', data: Buffer.alloc(10) }), /Créer des expressions/);
+  const { REQUIRED } = require('../src/permissions');
+  assert.ok(REQUIRED.CreateGuildExpressions, 'demandée dans le lien d\'invitation');
+});

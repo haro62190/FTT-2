@@ -137,8 +137,8 @@ function missingPerms(target) {
   const me = target.members.me;
   if (!me) return ['le bot n\'est pas sur ce serveur'];
   if (me.permissions.has(P.Administrator)) return [];
-  const need = [P.ManageRoles, P.ManageChannels, P.ManageGuild, P.ManageGuildExpressions, P.SendMessages, P.EmbedLinks, P.CreateInstantInvite];
-  const names = { [P.ManageRoles]: 'Gérer les rôles', [P.ManageChannels]: 'Gérer les salons', [P.ManageGuild]: 'Gérer le serveur', [P.ManageGuildExpressions]: 'Gérer les expressions (émojis)', [P.SendMessages]: 'Envoyer des messages', [P.EmbedLinks]: 'Intégrer des liens', [P.CreateInstantInvite]: 'Créer une invitation' };
+  const need = [P.ManageRoles, P.ManageChannels, P.ManageGuild, P.ManageGuildExpressions, P.CreateGuildExpressions, P.SendMessages, P.EmbedLinks, P.CreateInstantInvite];
+  const names = { [P.ManageRoles]: 'Gérer les rôles', [P.ManageChannels]: 'Gérer les salons', [P.ManageGuild]: 'Gérer le serveur', [P.ManageGuildExpressions]: 'Gérer les expressions (émojis)', [P.CreateGuildExpressions]: 'Créer des expressions (émojis)', [P.SendMessages]: 'Envoyer des messages', [P.EmbedLinks]: 'Intégrer des liens', [P.CreateInstantInvite]: 'Créer une invitation' };
   return need.filter((p) => !me.permissions.has(p)).map((p) => names[p]);
 }
 
