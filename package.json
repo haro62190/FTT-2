@@ -12,8 +12,7 @@
     "test": "node --test \"tests/**/*.test.js\"",
     "guide": "node scripts/guide.js",
     "invite": "node scripts/invite.js",
-    "banner": "node scripts/banner.js",
-    "emojis": "node scripts/emojis.js"
+    "banner": "node scripts/banner.js"
   },
   "engines": {
     "node": ">=22.5"
