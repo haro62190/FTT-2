@@ -118,3 +118,16 @@ test('vitrine : lien « Espace staff » vers le tableau de bord (https uniquemen
   assert.ok(!html.includes('Espace staff'), 'pas de lien vers une adresse non sécurisée');
   delete process.env.DASHBOARD_URL;
 });
+
+test('émojis : le pack d\'émojis du serveur s\'installe (seulement ce qui manque)', async () => {
+  const { Collection } = require('discord.js');
+  const em = require('../src/emojis');
+  const cache = new Collection([['x', { id: 'x', name: 'pog', animated: false }]]);
+  const created = [];
+  const guild = { premiumTier: 0, emojis: { cache, fetch: async () => cache, create: async ({ name }) => (created.push(name), { name, toString: () => `:${name}:` }) } };
+  const r = await em.installPack(guild, 'test');
+  assert.equal(r.added.length, 11, 'les 11 autres émojis du pack sont ajoutés');
+  assert.deepEqual(r.skipped, ['pog'], 'celui déjà présent est gardé');
+  assert.ok(!created.includes('pog'));
+  assert.equal(r.errors.length, 0, 'toutes les images respectent les règles Discord');
+});

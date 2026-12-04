@@ -57,6 +57,29 @@ async function remove(guild, id, by = null) {
   return name;
 }
 
+/** Installe les émojis du serveur (assets/emojis/*.png) qui manquent sur Discord. */
+async function installPack(guild, by = null) {
+  const fs = require('fs');
+  const path = require('path');
+  const dir = path.join(__dirname, '..', 'assets', 'emojis');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort() : [];
+  await guild.emojis.fetch();
+  const out = { added: [], skipped: [], errors: [] };
+  for (const f of files) {
+    const name = f.replace(/\.png$/, '');
+    if (guild.emojis.cache.some((e) => e.name === name)) {
+      out.skipped.push(name);
+      continue;
+    }
+    try {
+      out.added.push(await add(guild, { name, data: fs.readFileSync(path.join(dir, f)), by }));
+    } catch (e) {
+      out.errors.push(`${name} : ${e.message}`);
+    }
+  }
+  return out;
+}
+
 const commands = [
   {
     category: '🏯 Kensei',
@@ -78,7 +101,8 @@ const commands = [
           .setDescription('Supprimer un émoji')
           .addStringOption((o) => o.setName('nom').setDescription('Nom de l\'émoji').setRequired(true).setAutocomplete(true)),
       )
-      .addSubcommand((c) => c.setName('liste').setDescription('Voir les émojis et les places restantes')),
+      .addSubcommand((c) => c.setName('liste').setDescription('Voir les émojis et les places restantes'))
+      .addSubcommand((c) => c.setName('pack').setDescription('Installer le pack d\'émojis du serveur (mdr, rage, POG, hype, neko…)')),
     async autocomplete(i) {
       const q = i.options.getFocused().toLowerCase();
       return i.respond(
@@ -106,6 +130,10 @@ const commands = [
       }
       await i.deferReply({ flags: MessageFlags.Ephemeral });
       try {
+        if (sub === 'pack') {
+          const r = await installPack(i.guild, i.user.username);
+          return i.editReply(`😀 Pack d'émojis : ${r.added.length ? `ajouté ${r.added.map((e) => `${e}`).join(' ')}` : 'rien de nouveau'}${r.skipped.length ? ` · déjà là : ${r.skipped.length}` : ''}${r.errors.length ? `\n⚠️ ${r.errors.slice(0, 3).join('\n⚠️ ')}` : ''}`);
+        }
         if (sub === 'supprimer') {
           const id = i.options.getString('nom');
           const emoji = i.guild.emojis.cache.get(id) ?? i.guild.emojis.cache.find((e) => e.name === id);
@@ -126,4 +154,4 @@ const commands = [
   },
 ];
 
-module.exports = { add, remove, usage, sniff, nameFrom, MAX_BYTES, TYPES, commands };
+module.exports = { installPack, add, remove, usage, sniff, nameFrom, MAX_BYTES, TYPES, commands };

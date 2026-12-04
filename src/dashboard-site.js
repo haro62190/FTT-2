@@ -261,12 +261,17 @@ module.exports = ({ esc, csrf, fetchMembers, memberName, fmtDate }) => {
           <p id="info" class="muted"></p><button id="go" disabled>Ajouter</button></form>
         <div class="card"><h3>Statiques · ${u.statics}/${u.max}</h3>${list(false).map(cell).join('') || '<p class="muted">Aucun.</p>'}</div>
         <div class="card"><h3>Animés · ${u.animated}/${u.max}</h3>${list(true).map(cell).join('') || '<p class="muted">Aucun.</p>'}</div>
-        <p class="muted">Aussi sur Discord : <code>/emoji ajouter</code>, <code>/emoji supprimer</code>, <code>/emoji liste</code>.</p>`,
+        <form method="post" class="card">${csrf(sess)}${hidden('action', 'pack')}<h3>Pack d'émojis du serveur</h3><p class="muted">Les 12 émojis samouraï du serveur : mdr, ok_ronin, rage, snif, slash, manette, neko, ramen, pog, rip, ninja, hype. Seuls ceux qui manquent sont ajoutés.</p><button>Installer le pack</button></form>
+        <p class="muted">Aussi sur Discord : <code>/emoji ajouter</code>, <code>/emoji supprimer</code>, <code>/emoji liste</code>, <code>/emoji pack</code>.</p>`,
         script: `const $=(i)=>document.getElementById(i);$('file').addEventListener('change',()=>{const f=$('file').files[0];$('go').disabled=true;if(!f)return;if(f.size>${em.MAX_BYTES}){$('info').textContent='❌ Trop lourd ('+Math.ceil(f.size/1024)+' Ko) : 256 Ko maximum.';return}if(!$('name').value)$('name').value=f.name.replace(/\\.[^.]+$/,'').replace(/[^A-Za-z0-9_]+/g,'_').replace(/^_+|_+$/g,'').slice(0,32);const r=new FileReader();r.onload=()=>{$('data').value=String(r.result).split(',')[1];$('info').textContent=(f.type==='image/gif'?'🎞️ Émoji animé':'🖼️ Émoji statique')+' · '+Math.ceil(f.size/1024)+' Ko';$('go').disabled=false};r.readAsDataURL(f)});`,
       };
     },
     async 'POST /emojis'(guild, sess, body) {
       const em = require('./emojis');
+      if (body.get('action') === 'pack') {
+        const r = await em.installPack(guild, sess.username);
+        return `😀 Pack d'émojis : ${r.added.length} ajouté(s), ${r.skipped.length} déjà présent(s)${r.errors.length ? ` · ⚠️ ${r.errors.slice(0, 2).join(' · ')}` : ''}.`;
+      }
       if (body.get('action') === 'delete') {
         const name = await em.remove(guild, String(body.get('id') ?? ''), sess.username);
         return `🗑️ Émoji :${name}: supprimé.`;
