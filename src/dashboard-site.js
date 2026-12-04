@@ -245,7 +245,8 @@ module.exports = ({ esc, csrf, fetchMembers, memberName, fmtDate }) => {
       const em = require('./emojis');
       await guild.emojis.fetch().catch(() => {});
       const u = em.usage(guild);
-      const can = guild.members.me?.permissions.has('ManageGuildExpressions');
+      const perms = guild.members.me?.permissions;
+      const can = !perms || perms.has('Administrator') || (perms.has('CreateGuildExpressions') && perms.has('ManageGuildExpressions'));
       const cell = (e) => `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:110px;margin:6px;padding:8px;border:1px solid var(--line);border-radius:10px">
         <img src="https://cdn.discordapp.com/emojis/${esc(e.id)}.${e.animated ? 'gif' : 'png'}?size=64" alt="" width="48" height="48" style="object-fit:contain">
         <code style="font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis">:${esc(e.name)}:</code>
@@ -253,7 +254,7 @@ module.exports = ({ esc, csrf, fetchMembers, memberName, fmtDate }) => {
       const list = (animated) => [...guild.emojis.cache.values()].filter((e) => e.animated === animated).sort((a, b) => a.name.localeCompare(b.name));
       return {
         title: '😀 Émojis personnalisés',
-        body: `${can ? '' : '<div class="card"><p>⚠️ Le bot n\'a pas la permission <b>Gérer les expressions</b> : ouvre le nouveau lien d\'invitation (<code>npm run invite</code>) ou ajoute-la au rôle du bot.</p></div>'}
+        body: `${can ? '' : '<div class="card"><p>⚠️ Le bot n\'a pas les permissions <b>Créer des expressions</b> et <b>Gérer les expressions</b> : Paramètres du serveur → Rôles → rôle du bot → active-les (ou ouvre le nouveau lien de <code>npm run invite</code>).</p></div>'}
         <form method="post" class="card" id="up">${csrf(sess)}${hidden('action', 'add')}<input type="hidden" name="data" id="data">
           <h3>Ajouter un émoji</h3><p class="muted">PNG, JPEG ou WebP pour un émoji normal, <b>GIF pour un émoji animé</b>. 256 Ko maximum, idéalement carré (128×128).</p>
           <label>Image</label><input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp">
