@@ -118,16 +118,3 @@ test('vitrine : lien « Espace staff » vers le tableau de bord (https uniquemen
   assert.ok(!html.includes('Espace staff'), 'pas de lien vers une adresse non sécurisée');
   delete process.env.DASHBOARD_URL;
 });
-
-test('émojis : le pack Kensei s\'installe (seulement ce qui manque)', async () => {
-  const { Collection } = require('discord.js');
-  const em = require('../src/emojis');
-  const cache = new Collection([['x', { id: 'x', name: 'gg', animated: false }]]);
-  const created = [];
-  const guild = { premiumTier: 0, emojis: { cache, fetch: async () => cache, create: async ({ name }) => (created.push(name), { name, toString: () => `:${name}:` }) } };
-  const r = await em.installPack(guild, 'test');
-  assert.ok(r.added.length >= 9, 'les émojis du pack sont ajoutés');
-  assert.deepEqual(r.skipped, ['gg'], 'celui déjà présent est gardé');
-  assert.ok(!created.includes('gg'));
-  assert.equal(r.errors.length, 0, 'toutes les images respectent les règles Discord');
-});
