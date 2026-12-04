@@ -106,3 +106,15 @@ test('compteur YouTube : textes d’abonnés lus (anglais, français, arrondis)'
   assert.equal(parseSubs('2.5M subscribers'), 2_500_000);
   assert.equal(parseSubs('aucun'), null);
 });
+
+test('vitrine : lien « Espace staff » vers le tableau de bord (https uniquement)', async () => {
+  const v = require('../src/vitrine');
+  process.env.PUBLIC_HOST = 'haro62190.tech';
+  process.env.DASHBOARD_URL = 'https://bot.haro62190.tech';
+  let html = await v.render({ name: 'Les Ronins', memberCount: 3 }, 'haro62190.tech');
+  assert.match(html, /href="https:\/\/bot\.haro62190\.tech"[^>]*>🔐 Espace staff/);
+  process.env.DASHBOARD_URL = 'http://localhost:3000';
+  html = await v.render({ name: 'Les Ronins', memberCount: 3 }, 'haro62190.tech');
+  assert.ok(!html.includes('Espace staff'), 'pas de lien vers une adresse non sécurisée');
+  delete process.env.DASHBOARD_URL;
+});

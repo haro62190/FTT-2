@@ -21,6 +21,14 @@ const safeUrl = (u) => {
   }
 };
 
+/** Adresse du tableau de bord (DASHBOARD_URL en https), pour le lien « Espace staff » ; sinon null. */
+function dashboardUrl() {
+  const u = safeUrl(process.env.DASHBOARD_URL);
+  if (!u) return null;
+  const host = new URL(u).hostname;
+  return publicHosts().includes(host) ? null : u.replace(/\/$/, ''); // jamais un lien vers la vitrine elle-même
+}
+
 /** Hôtes publics de la vitrine (en minuscules, sans port). */
 function publicHosts() {
   const h = (process.env.PUBLIC_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -105,7 +113,7 @@ main{padding:28px 0 40px;display:grid;gap:18px}
 ul.plan{list-style:none;margin:0;padding:0}ul.plan li{padding:10px 0;border-bottom:1px solid var(--line)}ul.plan li:last-child{border:0}ul.plan small{color:var(--muted)}
 .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.clip{display:block;text-decoration:none;color:var(--text)}
 .clip img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:#191920}.clip span{display:block;font-size:14px;margin-top:6px}.clip small{color:var(--muted)}
-footer{color:var(--muted);text-align:center;padding:24px 16px 40px;font-size:14px}
+footer{color:var(--muted);text-align:center;padding:24px 16px 40px;font-size:14px}footer a.staff{display:inline-block;margin-top:10px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;color:var(--muted);text-decoration:none;font-size:13px}footer a.staff:hover{color:var(--text);border-color:var(--red)}
 @media(max-width:600px){.hero{padding:48px 0 40px}.btn{display:block;margin:8px auto;max-width:320px}}
 </style></head><body>
 <header class="hero"><div class="wrap">
@@ -147,7 +155,7 @@ ${
     : ''
 }
 </main>
-<footer>⚔️ ${esc(BRAND.community)} · propulsé par ${esc(BRAND.name)}</footer>
+<footer>⚔️ ${esc(BRAND.community)} · propulsé par ${esc(BRAND.name)}${dashboardUrl() ? `<br><a class="staff" href="${esc(dashboardUrl())}" rel="nofollow">🔐 Espace staff</a>` : ''}</footer>
 </body></html>`;
 }
 
