@@ -18,6 +18,8 @@ const { config, findRole, findChannel, statCandidates, rulesPayload, rolesPayloa
 
 const TEXT_READ = [P.ViewChannel, P.ReadMessageHistory];
 const TEXT_WRITE = [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.AddReactions, P.AttachFiles, P.EmbedLinks];
+// Salons en lecture seule : aucun fil, même privé (sinon Discord propose un fil privé à la place du public)
+const NO_THREADS = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
 const VOICE_READ = [P.ViewChannel];
 const VOICE_WRITE = [P.Connect, P.Speak, P.Stream, P.UseVAD];
 
@@ -45,7 +47,7 @@ function buildOverwrites(guild, botId, def) {
 
   switch (def.access) {
     case 'public-readonly':
-      add(everyone, READ, WRITE.filter((p) => p !== P.AddReactions));
+      add(everyone, READ, [...new Set([...WRITE.filter((p) => p !== P.AddReactions), ...(isVoice ? [] : NO_THREADS)])]);
       add(role('quarantine'), [], [P.ViewChannel]);
       break;
     case 'members':
@@ -54,7 +56,7 @@ function buildOverwrites(guild, botId, def) {
       break;
     case 'members-readonly':
       add(everyone, [], [P.ViewChannel]);
-      add(role('member'), [...READ, P.AddReactions], WRITE.filter((p) => p !== P.AddReactions));
+      add(role('member'), [...READ, P.AddReactions], [...new Set([...WRITE.filter((p) => p !== P.AddReactions), ...(isVoice ? [] : NO_THREADS)])]);
       break;
     case 'vip':
       add(everyone, [], [P.ViewChannel]);

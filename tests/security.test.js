@@ -116,3 +116,16 @@ test('toutes les commandes du staff exigent une permission Discord', () => {
   const ban = commands.find((c) => c.data.name === 'ban').data.toJSON();
   assert.equal(BigInt(ban.default_member_permissions), P.BanMembers);
 });
+
+test('salons en lecture seule (règlement…) : personne ne crée de fil, même privé', () => {
+  const { PermissionFlagsBits: P } = require('discord.js');
+  const { buildOverwrites } = require('../src/builder');
+  const { config } = require('../src/shared');
+  const roles = [{ id: 'member', name: config.roles.find((r) => r.key === 'member').name }];
+  const guild = { id: 'g', roles: { everyone: { id: 'everyone' }, cache: { find: (f) => roles.find(f) } } };
+  const denied = (ow, id) => ow.find((o) => o.id === id)?.deny ?? [];
+  const rules = buildOverwrites(guild, 'bot', { name: '⛩️┃règlement', type: 'text', access: 'public-readonly' });
+  for (const p of [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads]) assert.ok(denied(rules, 'everyone').includes(p));
+  const annonces = buildOverwrites(guild, 'bot', { name: 'annonces', type: 'text', access: 'members-readonly' });
+  assert.ok(denied(annonces, 'member').includes(P.CreatePrivateThreads));
+});
