@@ -41,7 +41,7 @@ test('chaque page du menu s\'affiche sans erreur et échappe le contenu', async 
     assert.ok(pages[p], `page manquante : ${p}`);
     const r = await pages[p](guild, sess, new URLSearchParams());
     const html = page(sess, p, r.title, r.body, '', r.refresh);
-    assert.ok(html.includes('<main>'), p);
+    assert.ok(/<main[ >]/.test(html), p);
     assert.doesNotMatch(r.body, /<script>/, `${p} : contenu non échappé`);
   }
 });
