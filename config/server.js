@@ -52,6 +52,7 @@ module.exports = {
     { key: 'streamer_role', name: '🎥 Streamer', color: 0xff4d4d, hoist: true },
     { key: 'vip', name: '🩸 VIP', formerNames: ['💎 VIP'], color: 0xe60000, hoist: true },
     { key: 'sub', name: '⭐ Abonné Twitch', color: 0xd92b2b, hoist: true },
+    { key: 'twitch_follower', name: '🟣 Follower', color: 0x9146ff, hoist: false },
     // Donné chaque mois au premier de la saison (/saison)
     { key: 'champion', name: '🏆 Champion du mois', color: 0xffc400, hoist: true },
     // Membre du mois : score sur plusieurs critères (XP, vocal, réputation, quêtes, entraide…)
@@ -66,12 +67,14 @@ module.exports = {
     { key: 'color_shadow', name: '🌑 Ombre', color: 0x2b2b2b },
     // Donné automatiquement pendant 24 h le jour de l'anniversaire
     { key: 'birthday', name: '🎂 Anniversaire', color: 0xff6fa8, hoist: true },
-    // Grades gagnés avec les niveaux (`levelReward` = niveau à atteindre)
-    { key: 'rank_daimyo', name: '🏯 Daimyō', color: 0xcc1414, hoist: true, levelReward: 30 },
-    { key: 'rank_samurai', name: '⚔️ Samouraï', color: 0x991f1f, hoist: true, levelReward: 15 },
-    { key: 'rank_ashigaru', name: '🗡️ Ashigaru', color: 0x808080, hoist: true, levelReward: 5 },
+    // Rangs gagnés avec les ryō, Discord + Twitch réunis (seuils dans config/communaute.json → rangs)
+    { key: 'rank_shogun', name: '🏯 Shogun', formerNames: ['🏯 Daimyō'], color: 0xcc1414, hoist: true, rank: 'Shogun' },
+    { key: 'rank_samurai', name: '⚔️ Samouraï', color: 0x991f1f, hoist: true, rank: 'Samouraï' },
+    { key: 'rank_ronin', name: '🥷 Rōnin', color: 0x7a1a1a, hoist: true, rank: 'Rōnin' },
+    { key: 'rank_ashigaru', name: '🗡️ Ashigaru', color: 0x808080, hoist: true, rank: 'Ashigaru' },
+    { key: 'rank_paysan', name: '🌾 Paysan', color: 0x6b5b3e, hoist: false, rank: 'Paysan' },
     // Rôle donné en acceptant le règlement
-    { key: 'member', name: '⚔️ Ronin', formerNames: ['🎮 Membre'], color: 0x5c5c5c, hoist: false },
+    { key: 'member', name: '⛩️ Membre', formerNames: ['⚔️ Ronin', '🎮 Membre'], color: 0x5c5c5c, hoist: false },
     // Rôles que les membres peuvent s'attribuer eux-mêmes dans #rôles
     // Donné par /quarantaine et l'anti-raid : ne voit plus que 🏚️┃cachot (rôles rendus à la sortie)
     { key: 'quarantine', name: '⛓️ Quarantaine', color: 0x3b3b3b },

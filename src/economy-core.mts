@@ -27,13 +27,10 @@ export function balance(owner: Owner): number {
 /** Ajoute (ou retire, si négatif) des ryō ; le solde ne descend jamais sous 0. Renvoie le nouveau solde. */
 export function add(owner: Owner, amount: number): number {
   const n = Math.round(amount);
-  let bal: number;
-  if (owner.startsWith('d:')) bal = Math.round(economy.add(owner.slice(2), n));
-  else {
-    const v = viewer(owner.slice(2));
-    bal = Math.max(0, v.ryo + n);
-    updateViewer(v.login, { ryo: bal });
-  }
+  if (owner.startsWith('d:')) return Math.round(economy.add(owner.slice(2), n)); // economy.add prévient déjà le bus
+  const v = viewer(owner.slice(2));
+  const bal = Math.max(0, v.ryo + n);
+  updateViewer(v.login, { ryo: bal });
   if (n) bus.emit('ryo.changed', { owner, balance: bal });
   return bal;
 }

@@ -11,7 +11,8 @@
 2. Choisis tes notifications et tes rôles dans #rôles (🔴 lives, 📱 TikTok, 📢 annonces…).
 3. Viens dire bonjour dans #discussion !
 
-**⚔️ XP et niveaux** — tu gagnes de l'XP en écrivant (1 fois par minute) et en vocal. Les grades arrivent tout seuls : 🗡️ Ashigaru (niv. 5), ⚔️ Samouraï (niv. 15), 🏯 Daimyō (niv. 30).
+**⚔️ XP et niveaux** — tu gagnes de l'XP en écrivant (1 fois par minute) et en vocal : ton niveau monte, avec une bannière à chaque passage.
+**🏯 Rangs** — ton rang suit tes ryō (Discord + Twitch réunis avec `/lier`) : 🌾 Paysan, 🗡️ Ashigaru (100), 🥷 Rōnin (500), ⚔️ Samouraï (1 500), 🏯 Shogun (5 000). Il te donne un bonus sur `/daily`.
 **🏆 Saisons** — chaque mois, le top 3 de l'XP gagne des ryō et le premier devient 🏆 Champion du mois.
 **💰 Ryō (両)** — la monnaie du dojo : gagnée en écrivant, en vocal, avec `/daily` et les `/quetes`, à dépenser dans la `/boutique` (couleurs de pseudo, VIP…), en duel ou en pronostic pendant les lives.
 **📜 Quêtes** — `/quetes` : 3 quêtes par jour et 3 par semaine, payées en ryō.
@@ -140,6 +141,8 @@ Tape `/` dans n'importe quel salon pour voir toutes les commandes, ou `/guide` p
 |---|---|
 | `/clips [jours:]` | Les meilleurs clips de la chaîne |
 | `/streams [jours:] [semaines:]` | Historique et statistiques des lives |
+| `/lier pseudo:` | Lier ton compte Twitch : un seul portefeuille de ryō, ton rang et tes rôles Follower / Abonné |
+| `/delier` | Délier ton compte Twitch (tes ryō restent sur ton portefeuille) |
 
 ### 📊 Statistiques
 

@@ -125,6 +125,7 @@
 | `/config niveaux [actif:] [annonce:]` | Système de niveaux |
 | `/config recompense niveau: [role:]` | Rôle donné automatiquement à un niveau |
 | `/config notifications [twitch:] [tiktok:]` | Alertes automatiques |
+| `/config salons [annonces_live:] [activite_twitch:] [par_defaut:]` | Choisir les salons des annonces Twitch |
 | `/config reinitialiser partie:` | Remettre une partie des réglages par défaut |
 | `/automod voir` | Voir les règles et les mots interdits |
 | `/automod appliquer` | Créer / mettre à jour les règles AutoMod |
@@ -138,6 +139,7 @@
 | `/emoji ajouter image: [nom:]` | Ajouter un émoji (PNG, JPEG, WebP ou GIF animé, 256 Ko max) |
 | `/emoji supprimer nom:` | Supprimer un émoji |
 | `/emoji liste` | Voir les émojis et les places restantes |
+| `/emoji pack` | Installer le pack d'émojis du serveur (mdr, rage, POG, hype, neko…) |
 | `/guardian` | 🛡️ Kensei Guardian : contrôle complet du bot maintenant (staff) |
 
 ### 💾 Sauvegardes

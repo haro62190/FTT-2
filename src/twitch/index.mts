@@ -15,10 +15,13 @@ import { createChatCommands } from './commands.mts';
 import { createChat } from './chat.mts';
 import { createEventSub } from './eventsub.mts';
 import { createEvents, type Embed } from './events.mts';
+import * as link from './link.mts';
+import * as roles from './roles.mts';
 
 type Chat = ReturnType<typeof createChat>;
 let chat: Chat | null = null;
 export const commands = createChatCommands();
+commands.register('lier', (args, m) => link.chatCommand(m, args));
 
 /** Identifiants du compte du bot (les anciens noms de l'ancien bot sont acceptés) */
 export function botCredentials(env: NodeJS.ProcessEnv = process.env): { username: string; token: string } | null {
@@ -49,6 +52,8 @@ export function start(): Chat | null {
 export const say = (text: string): void => chat?.say(text);
 export const isConnected = (): boolean => !!chat?.isReady();
 export const stop = (): void => {
+  stopRoles?.();
+  stopRoles = null;
   eventsub?.stop();
   eventsub = null;
   chat?.stop();
@@ -70,6 +75,11 @@ export function eventSubCredentials(env: NodeJS.ProcessEnv = process.env) {
 }
 
 type Guild = { channels: { cache: Map<string, unknown> } };
+let stopRoles: (() => void) | null = null;
+/** Rangs et rôles Twitch sans EventSub (rang selon les ryō, rôles retirés au déliement) */
+export function startRoles(guild: Guild) {
+  if (!stopRoles) stopRoles = roles.start(guild as unknown as roles.GuildLike);
+}
 /** Démarre EventSub : follows, abonnements, raids, bits, live → chat + Discord + bus */
 export async function startEvents(guild: Guild): Promise<EventSub | null> {
   const creds = eventSubCredentials();
@@ -90,6 +100,9 @@ export async function startEvents(guild: Guild): Promise<EventSub | null> {
   bus.on('twitch.live.start', () => recheck([3_000, 15_000, 45_000]));
   bus.on('twitch.live.end', () => recheck([20_000, 90_000]));
   eventsub = createEventSub({ ...creds, tokenFile: tokenFile() });
+  const es = eventsub;
+  stopRoles?.();
+  stopRoles = roles.start(guild as unknown as roles.GuildLike, { helix: (p) => es.helix(p), broadcasterId: () => es.me()?.user_id ?? null });
   const v = await eventsub.start(events.handle);
   console.log(`📡 Événements Twitch actifs pour ${v.login}`);
   return eventsub;

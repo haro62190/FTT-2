@@ -76,19 +76,14 @@ test('boost : multiplicateurs d\'événement et de rôle', async () => {
   boost.stopBoost();
 });
 
-test('grades : prime de ryō une seule fois, bonus /daily', async () => {
+test('rangs : bonus /daily selon le rang (rôles de rang)', async () => {
   const levels = require('../src/levels');
   const ashigaru = fakeRole('ashId', { name: '🗡️ Ashigaru' });
   const guild = { channels: { cache: C([]) }, roles: { cache: C([['ashId', ashigaru]]) } };
   const m = fakeMember('g1', [], { guild });
-  const got = await levels.applyRewards(m, 5);
-  assert.equal(got.length, 1);
-  assert.equal(got[0].bonus, 500);
-  assert.equal(db.economy.g1.bal, 500);
-  await m.roles.remove(ashigaru);
-  await levels.applyRewards(m, 5);
-  assert.equal(db.economy.g1.bal, 500, 'pas de deuxième prime');
-  assert.equal(levels.gradeDailyBonus(m), 10);
+  assert.equal(levels.gradeDailyBonus(m), 0, 'sans rang : pas de bonus');
+  await m.roles.add(ashigaru);
+  assert.equal(levels.gradeDailyBonus(m), 10, 'rang Ashigaru : +10 sur /daily');
 });
 
 test('semaine : pilier, classement et remise à zéro', async () => {
