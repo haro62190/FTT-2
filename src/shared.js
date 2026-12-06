@@ -49,6 +49,15 @@ function statCandidates(guild, def) {
   return (typeof cache.values === 'function' ? [...cache.values()] : []).filter((c) => c.type === ChannelType.GuildVoice && c.name?.startsWith(prefix)).sort((a, b) => a.createdTimestamp - b.createdTimestamp);
 }
 
+/**
+ * Salon d'une fonction : celui choisi avec /config salons (réglage channels.<clé>), sinon celui du plan du serveur.
+ */
+function channelFor(guild, key) {
+  const id = require('./settings').get(`channels.${key}`);
+  const chosen = id && guild.channels.cache.get(id);
+  return chosen?.isTextBased?.() ? chosen : findChannel(guild, key);
+}
+
 function findChannel(guild, key) {
   const def = channelDef(key);
   if (!def) return undefined;
@@ -163,6 +172,7 @@ module.exports = {
   channelDef,
   findRole,
   findChannel,
+  channelFor,
   statCandidates,
   rulesPayload,
   rolesPayload,

@@ -62,7 +62,7 @@ async function followerCount(u) {
 }
 
 async function checkLive(guild) {
-  const channel = findChannel(guild, 'live');
+  const channel = require('./shared').channelFor(guild, 'live');
   if (!channel || !settings.get('notifications.twitch')) return;
   const stream = await twitch.getLiveStream(LOGIN_());
   const state = live();
