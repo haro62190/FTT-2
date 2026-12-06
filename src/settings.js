@@ -27,8 +27,8 @@ const DEFAULTS = {
     // Bonus d'XP par rôle (le meilleur s'applique) ; « booster » = boost Nitro du serveur
     roleMultipliers: { vip: 1.25, sub: 1.25, booster: 1.25 },
     // Prime en ryō la première fois qu'un grade est atteint, et bonus de /daily par grade
-    gradeBonus: { rank_ashigaru: 500, rank_samurai: 1500, rank_daimyo: 5000 },
-    gradeDaily: { rank_ashigaru: 10, rank_samurai: 30, rank_daimyo: 75 },
+    gradeBonus: {},
+    gradeDaily: { rank_ashigaru: 10, rank_ronin: 20, rank_samurai: 30, rank_shogun: 75 },
   },
   security: {
     raidJoins: 8,

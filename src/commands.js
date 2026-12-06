@@ -9,7 +9,7 @@ const {
   ChannelType,
   AttachmentBuilder,
 } = require('discord.js');
-const { BRAND_COLOR, findChannel, findRole } = require('./shared');
+const { BRAND_COLOR, config, findChannel, findRole } = require('./shared');
 const { db, save } = require('./store');
 const levels = require('./levels');
 
@@ -139,7 +139,8 @@ const commands = [
       try {
         await i.deferReply();
         const member = await i.guild.members.fetch(user.id).catch(() => null);
-        const grade = member && levels.rewardList(i.guild).filter((x) => member.roles.cache.has(x.role.id)).at(-1)?.role.name;
+        const rankDef = member && config.roles.filter((d) => d.rank).find((d) => { const role = findRole(i.guild, d.key); return role && member.roles.cache.has(role.id); });
+        const grade = rankDef ? rankDef.name : null;
         const png = await require('./rankcard').renderRankCard({
           username: member?.displayName ?? user.username,
           avatarUrl: user.displayAvatarURL({ extension: 'png', size: 256 }),
@@ -151,7 +152,7 @@ const commands = [
           messages: r.messages,
           voiceMinutes: db.levels[user.id]?.voiceMinutes ?? 0,
           ryo: db.economy?.[user.id]?.bal ?? 0,
-          grade: grade ?? (member ? '⚔️ Ronin' : 'Ronin'),
+          grade: grade ?? '🌾 Paysan',
           seasonRank: require('./seasons').rankOf(user.id),
         });
         return i.editReply({ files: [new AttachmentBuilder(png, { name: 'rang.png' })] });
@@ -423,6 +424,8 @@ commands.push(
   ...require('./guardian').commands,
   ...require('./notify').commands,
   ...require('./gamechannels').commands,
+  // /lier, /delier : module Twitch en TypeScript (Node 22.18+)
+  ...(process.features?.typescript ? require('./twitch/discord.mts').commands : []),
 );
 
 // /help = /aide

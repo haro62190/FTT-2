@@ -9,7 +9,7 @@ const { config } = require('./shared');
 module.exports = ({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }) => {
   const hidden = (name, value) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
   const num = (v) => Math.round(v ?? 0).toLocaleString('fr-FR');
-  const grades = config.roles.filter((r) => r.levelReward).sort((a, b) => a.levelReward - b.levelReward);
+  const grades = config.roles.filter((r) => r.rank);
 
   async function findMember(guild, q) {
     q = String(q ?? '').trim().replace(/^<@!?(\d+)>$/, '$1').replace(/^@/, '');
@@ -130,8 +130,8 @@ module.exports = ({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }) =>
         <div><label>🩸 VIP ×</label><input type="number" name="mult_vip" min="1" max="3" step="0.05" value="${mult.vip ?? 1}"></div>
         <div><label>⭐ Abonné Twitch ×</label><input type="number" name="mult_sub" min="1" max="3" step="0.05" value="${mult.sub ?? 1}"></div>
         <div><label>🚀 Booster Nitro ×</label><input type="number" name="mult_booster" min="1" max="3" step="0.05" value="${mult.booster ?? 1}"></div></div>
-        <h3>🎖️ Récompenses de grade</h3><table><tr><th>Grade</th><th>Niveau</th><th>Prime à l'obtention (両)</th><th>Bonus /daily (両)</th></tr>
-        ${grades.map((g) => `<tr><td>${esc(g.name)}</td><td>${g.levelReward}</td><td><input type="number" name="bonus_${g.key}" min="0" max="100000" value="${l.gradeBonus?.[g.key] ?? 0}"></td><td><input type="number" name="daily_${g.key}" min="0" max="10000" value="${l.gradeDaily?.[g.key] ?? 0}"></td></tr>`).join('')}</table>
+        <h3>🎖️ Rangs (ryō Discord + Twitch)</h3><p class="muted">Seuils et noms : config/communaute.json → rangs. Le rôle suit tout seul le solde de ryō de chacun.</p><table><tr><th>Rang</th><th>Ryō nécessaires</th><th>Bonus /daily (両)</th></tr>
+        ${grades.map((g) => `<tr><td>${esc(g.name)}</td><td>${(() => { try { return require('./community.mts').community().rangs.find((r) => r.nom === g.rank)?.min ?? '—'; } catch { return '—'; } })()}</td><td><input type="number" name="daily_${g.key}" min="0" max="10000" value="${l.gradeDaily?.[g.key] ?? 0}"></td></tr>`).join('')}</table>
         <h3>🔥 Pilier de la semaine</h3>
         ${checkbox('weekly', s.weekly !== false, 'Chaque lundi : rôle 🔥 Pilier de la semaine + ryō pour le plus actif')}
         <div class="row"><div><label>Récompense (両)</label><input type="number" name="weeklyReward" min="0" max="100000" value="${s.weeklyReward ?? 750}"></div></div>
@@ -168,7 +168,6 @@ module.exports = ({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }) =>
         sub: clamp(body.get('mult_sub'), 1, 3, 1),
         booster: clamp(body.get('mult_booster'), 1, 3, 1),
       });
-      settings.set('levels.gradeBonus', Object.fromEntries(grades.map((g) => [g.key, clamp(body.get(`bonus_${g.key}`), 0, 100000, 0)])));
       settings.set('levels.gradeDaily', Object.fromEntries(grades.map((g) => [g.key, clamp(body.get(`daily_${g.key}`), 0, 10000, 0)])));
       settings.set('seasons.weekly', body.has('weekly'));
       settings.set('seasons.weeklyReward', clamp(body.get('weeklyReward'), 0, 100000, 750));

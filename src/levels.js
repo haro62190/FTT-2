@@ -119,12 +119,16 @@ async function applyRewards(member, level) {
   return granted;
 }
 
-/** Bonus de /daily selon le plus haut grade du membre. */
+/** Bonus de /daily selon le rang du membre (rôles de rang : 🗡️ Ashigaru, 🥷 Rōnin, ⚔️ Samouraï, 🏯 Shogun). */
 function gradeDailyBonus(member) {
   if (!member?.roles?.cache) return 0;
+  const { config, findRole } = require('./shared');
   const table = require('./settings').get('levels.gradeDaily') ?? {};
   let best = 0;
-  for (const { role, key } of rewardList(member.guild)) if (key && member.roles.cache.has(role.id)) best = Math.max(best, table[key] ?? 0);
+  for (const def of config.roles.filter((r) => r.rank)) {
+    const role = findRole(member.guild, def.key);
+    if (role && member.roles.cache.has(role.id)) best = Math.max(best, table[def.key] ?? 0);
+  }
   return best;
 }
 

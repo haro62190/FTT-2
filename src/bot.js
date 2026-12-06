@@ -358,6 +358,7 @@ client.once(Events.ClientReady, async () => {
     try {
       const tw = require('./twitch/index.mts');
       tw.start();
+      tw.startRoles(guild);
       tw.startEvents(guild).catch((e) => console.error('Événements Twitch :', e.message));
     } catch (e) {
       console.error('Module Twitch :', e.message);

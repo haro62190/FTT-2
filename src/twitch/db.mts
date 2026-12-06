@@ -70,6 +70,7 @@ export function viewer(login: string, display = login): ViewerRow {
 export function updateViewer(login: string, patch: Partial<Omit<ViewerRow, 'login'>>): void {
   const keys = Object.keys(patch).filter((k) => ['display', 'ryo', 'last_earn', 'omikuji_day', 'follower', 'sub_tier', 'checked_at'].includes(k));
   if (!keys.length) return;
+  viewer(login); // un viewer jamais vu (ex. follow avant son premier message) est créé
   const values = keys.map((k) => (patch as Record<string, string | number | null>)[k] ?? null);
   sql.prepare(`UPDATE twitch_users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE login = ?`).run(...values, cleanLogin(login));
 }
@@ -98,6 +99,10 @@ export function saveCode(code: string, discordId: string, login: string, expires
   sql.prepare('DELETE FROM link_codes WHERE discord_id = ? OR expires_at < ?').run(discordId, Date.now());
   sql.prepare('INSERT INTO link_codes (code, discord_id, twitch_login, expires_at) VALUES (?, ?, ?, ?)').run(code, discordId, cleanLogin(login), expiresAt);
 }
+/** Lit un code sans le consommer (pour vérifier qui le tape) */
+export const peekCode = (code: string) => (sql.prepare('SELECT * FROM link_codes WHERE code = ?').get(String(code).toUpperCase()) as CodeRow | undefined) ?? null;
+export const deleteCode = (code: string) => void sql.prepare('DELETE FROM link_codes WHERE code = ?').run(String(code).toUpperCase());
+export const codeFor = (discordId: string) => (sql.prepare('SELECT * FROM link_codes WHERE discord_id = ?').get(discordId) as CodeRow | undefined) ?? null;
 export function takeCode(code: string): CodeRow | null {
   const row = (sql.prepare('SELECT * FROM link_codes WHERE code = ?').get(String(code).toUpperCase()) as CodeRow | undefined) ?? null;
   if (row) sql.prepare('DELETE FROM link_codes WHERE code = ?').run(row.code); // usage unique

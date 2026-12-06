@@ -27,6 +27,12 @@ function add(id, amount) {
   const w = wallet(id);
   w.bal = Math.max(0, w.bal + amount);
   save();
+  // Le rang (Paysan → Shogun) suit le solde : prévenir le module des rangs (bus, si TypeScript disponible)
+  if (amount && process.features?.typescript) {
+    try {
+      require('./bus.mts').bus.emit('ryo.changed', { owner: `d:${id}`, balance: w.bal });
+    } catch {}
+  }
   return w.bal;
 }
 
