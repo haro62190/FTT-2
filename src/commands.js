@@ -172,8 +172,23 @@ const commands = [
   },
   {
     category: '⭐ Niveaux',
-    data: new SlashCommandBuilder().setName('classement').setDescription('Le top 10 des membres les plus actifs'),
+    data: new SlashCommandBuilder()
+      .setName('classement')
+      .setDescription('Top 10 : activité (XP), ryō ou viewers Twitch')
+      .addStringOption((o) =>
+        o
+          .setName('type')
+          .setDescription('Quel classement (activité par défaut)')
+          .addChoices({ name: '⭐ Activité (XP)', value: 'xp' }, { name: '💰 Ryō et rangs', value: 'ryo' }, { name: '🟣 Viewers Twitch', value: 'twitch' }),
+      ),
     async run(i) {
+      const type = i.options.getString('type') ?? 'xp';
+      if (type !== 'xp') {
+        if (!process.features?.typescript) return i.reply(ephemeral('Ce classement nécessite Node 22.18 ou plus récent.'));
+        const text = require('./ryo-discord.mts').leaderboardText(type);
+        const title = type === 'ryo' ? '💰 Classement des ryō' : '🟣 Classement Twitch';
+        return i.reply({ embeds: [new EmbedBuilder().setColor(BRAND_COLOR).setTitle(title).setDescription(text)], allowedMentions: { parse: [] } });
+      }
       const top = levels.leaderboard().slice(0, 10);
       if (!top.length) return i.reply(ephemeral('Personne n\'a encore d\'XP. À vos claviers ! ⌨️'));
       const medals = ['🥇', '🥈', '🥉'];

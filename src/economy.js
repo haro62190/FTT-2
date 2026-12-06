@@ -22,6 +22,8 @@ const ephemeral = (content, extra = {}) => ({ content, flags: MessageFlags.Ephem
 const wallet = (id) => ((db.economy ??= {})[id] ??= { bal: 0, lastDaily: 0, streak: 0, owned: [] });
 const SHOP = () => config.shop ?? [];
 const enabled = () => settings.get('economy.enabled') !== false;
+/** Moteur commun Twitch + Discord (TypeScript, Node 22.18+) ; sans lui, les règles locales s'appliquent */
+const core = () => (process.features?.typescript ? require('./ryo-discord.mts') : null);
 
 function add(id, amount) {
   const w = wallet(id);
@@ -130,6 +132,22 @@ const commands = [
   },
   {
     category: '💰 Ryō & jeux',
+    data: new SlashCommandBuilder()
+      .setName('ryo')
+      .setDescription('Ton solde, ton rang (Paysan → Shogun) et le prochain palier')
+      .addUserOption((o) => o.setName('membre').setDescription('Un autre membre')),
+    run(i) {
+      const user = i.options.getUser('membre') ?? i.user;
+      const engine = core();
+      const text = engine ? engine.cardText(engine.card(user.id)) : `💰 ${fmt(wallet(user.id).bal)}`;
+      return i.reply({
+        embeds: [new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: user.username, iconURL: user.displayAvatarURL() }).setDescription(text)],
+        allowedMentions: { parse: [] },
+      });
+    },
+  },
+  {
+    category: '💰 Ryō & jeux',
     data: new SlashCommandBuilder().setName('daily').setDescription('Ta récompense quotidienne (bonus si tu reviens chaque jour)'),
     run(i) {
       if (!enabled()) return i.reply(ephemeral('L\'économie est désactivée.'));
@@ -227,24 +245,44 @@ const commands = [
       const foe = i.options.getUser('adversaire');
       const bet = i.options.getInteger('mise') ?? 0;
       if (foe.bot || foe.id === i.user.id) return i.reply(ephemeral('Choisis un autre adversaire.'));
-      if (bet && wallet(i.user.id).bal < bet) return i.reply(ephemeral(`💸 Tu n'as que ${fmt(wallet(i.user.id).bal)}.`));
+      const engine = core();
+      const seconds = engine ? engine.duel.seconds() : 60;
+      if (engine) {
+        // Même moteur que le chat Twitch : mise minimum, délai, 50/50, soldes revérifiés à l'acceptation
+        const r = engine.duel.propose({ id: i.user.id, name: i.user.username }, { id: foe.id, name: foe.username }, bet);
+        if (!r.ok && r.reason === 'funds') return i.reply(ephemeral(`💸 Tu n'as que ${fmt(r.balance ?? 0)}.`));
+        if (!r.ok) return i.reply(ephemeral(`❌ Mise invalide (minimum ${engine.duel.minimum()}).`));
+      } else if (bet && wallet(i.user.id).bal < bet) return i.reply(ephemeral(`💸 Tu n'as que ${fmt(wallet(i.user.id).bal)}.`));
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId('duel:yes').setLabel('Accepter').setEmoji('⚔️').setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId('duel:no').setLabel('Refuser').setStyle(ButtonStyle.Secondary),
       );
-      await i.reply({ content: `⚔️ ${foe}, ${i.user} te défie en duel${bet ? ` pour ${fmt(bet)}` : ' pour l\'honneur'} ! (60 s)`, components: [row], allowedMentions: { users: [foe.id] } });
+      await i.reply({ content: `⚔️ ${foe}, ${i.user} te défie en duel${bet ? ` pour ${fmt(bet)}` : ' pour l\'honneur'} ! (${seconds} s)`, components: [row], allowedMentions: { users: [foe.id] } });
       const msg = await i.fetchReply();
       let click;
       try {
-        click = await msg.awaitMessageComponent({ filter: (c) => c.user.id === foe.id, time: 60_000 });
+        click = await msg.awaitMessageComponent({ filter: (c) => c.user.id === foe.id, time: seconds * 1000 });
       } catch {
+        engine?.duel.cancel(foe.id);
         return i.editReply({ content: `⌛ ${foe} n'a pas relevé le défi.`, components: [] });
       }
-      if (click.customId === 'duel:no') return click.update({ content: `🙇 ${foe} décline le duel.`, components: [] });
-      if (bet && (wallet(foe.id).bal < bet || wallet(i.user.id).bal < bet)) {
-        return click.update({ content: '💸 L\'un des deux duellistes n\'a plus assez de ryō.', components: [] });
+      if (click.customId === 'duel:no') {
+        engine?.duel.cancel(foe.id);
+        return click.update({ content: `🙇 ${foe} décline le duel.`, components: [] });
       }
-      const [winner, loser] = Math.random() < 0.5 ? [i.user, foe] : [foe, i.user];
+      let winner;
+      let loser;
+      if (engine) {
+        const r = engine.duel.accept(foe.id);
+        if (!r.ok && r.reason === 'funds') return click.update({ content: '💸 L\'un des deux duellistes n\'a plus assez de ryō.', components: [] });
+        if (!r.ok) return click.update({ content: '⌛ Ce duel n\'est plus valable (expiré ou déjà réglé).', components: [] });
+        [winner, loser] = r.winner.owner === `d:${i.user.id}` ? [i.user, foe] : [foe, i.user];
+      } else {
+        if (bet && (wallet(foe.id).bal < bet || wallet(i.user.id).bal < bet)) {
+          return click.update({ content: '💸 L\'un des deux duellistes n\'a plus assez de ryō.', components: [] });
+        }
+        [winner, loser] = Math.random() < 0.5 ? [i.user, foe] : [foe, i.user];
+      }
       const stats = require('./memberstats');
       const quests = require('./quests');
       for (const u of [i.user, foe]) {
@@ -253,7 +291,7 @@ const commands = [
       }
       stats.bump(winner.id, 'duelsWon');
       quests.progress(winner.id, 'duelWin');
-      if (bet) {
+      if (bet && !engine) {
         add(loser.id, -bet);
         add(winner.id, bet);
       }
@@ -293,7 +331,7 @@ const commands = [
     category: '💰 Ryō & jeux',
     staff: true,
     data: new SlashCommandBuilder()
-      .setName('ryo')
+      .setName('ryo-admin')
       .setDescription('Ajouter ou retirer des ryō à un membre (staff)')
       .setDefaultMemberPermissions(P.ManageGuild)
       .addUserOption((o) => o.setName('membre').setDescription('Le membre').setRequired(true))
