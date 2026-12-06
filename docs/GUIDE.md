@@ -77,7 +77,7 @@ Tape `/` dans n'importe quel salon pour voir toutes les commandes, ou `/guide` p
 | Commande | Ce qu'elle fait |
 |---|---|
 | `/rang [membre:]` | Ton niveau et ton XP |
-| `/classement` | Le top 10 des membres les plus actifs |
+| `/classement [type:]` | Top 10 : activité (XP), ryō ou viewers Twitch |
 | `/saison` | Le classement du mois (le 1er : podium, ryō et rôle 🏆 Champion) |
 | `/top [categorie:]` | Les membres les plus actifs, par catégorie |
 | `/membre-du-mois` | Le classement provisoire du Membre du mois |
@@ -87,6 +87,7 @@ Tape `/` dans n'importe quel salon pour voir toutes les commandes, ou `/guide` p
 | Commande | Ce qu'elle fait |
 |---|---|
 | `/bourse [membre:]` | Ton solde de ryō (両) |
+| `/ryo [membre:]` | Ton solde, ton rang (Paysan → Shogun) et le prochain palier |
 | `/daily` | Ta récompense quotidienne (bonus si tu reviens chaque jour) |
 | `/donner membre: montant:` | Donner des ryō à un membre |
 | `/richesse` | Les 10 ronins les plus riches |

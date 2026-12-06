@@ -95,7 +95,7 @@
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `/ryo membre: montant:` | Ajouter ou retirer des ryō à un membre (staff) |
+| `/ryo-admin membre: montant:` | Ajouter ou retirer des ryō à un membre (staff) |
 
 ### 📊 Statistiques
 
