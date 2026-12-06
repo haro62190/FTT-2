@@ -52,6 +52,8 @@ Tout est modifiable dans [`config/server.js`](config/server.js).
 
 ## 🚀 Installation (≈ 10 minutes)
 
+> 🟣 **Bot Twitch intégré** (chat, ryo, duels, événements, `/lier`), **systemd** et **sauvegarde de la base** : voir [docs/INSTALLATION.md](docs/INSTALLATION.md). Node.js **22.18 ou plus récent** requis.
+
 ### 1. Créer le serveur Discord
 Dans Discord : **＋ Ajouter un serveur → Créer le mien → Pour moi et mes amis**. Donne-lui un nom. (Pas besoin de créer de salons, le bot s'en charge.)
 
