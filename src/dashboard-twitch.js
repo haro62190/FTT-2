@@ -68,7 +68,7 @@ module.exports = ({ esc, csrf, base }) => {
 
       <div class="card"><h3>3. Le compte du bot</h3>
         <p>Le compte qui écrit dans le chat (!ryo, !duel, annonces). Le plus propre : un <b>compte Twitch séparé</b> (gratuit, ex. <i>kensei_bot</i>), passé modérateur avec <code>/mod kensei_bot</code> dans ton chat.</p>
-        <p class="muted">Astuce : ouvre ce site dans une <b>fenêtre de navigation privée</b>, connecte-toi sur Twitch avec le compte du bot, puis clique ci-dessous. Twitch demande toujours quel compte utiliser.</p>
+        <p class="muted">Tu peux aussi utiliser <b>ton propre compte</b> : les réponses du bot apparaîtront alors à ton nom. Pour un compte séparé, ouvre ce site dans une <b>fenêtre de navigation privée</b>, connecte-toi sur Twitch avec le compte du bot, puis clique ci-dessous. Twitch demande toujours quel compte utiliser.</p>
         <a class="btn" href="/twitch/connect?who=bot">🤖 Connecter le compte du bot</a></div>
 
       <form method="post" class="card">${csrf(sess)}<h3>Déconnecter</h3>

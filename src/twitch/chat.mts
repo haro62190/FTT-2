@@ -101,9 +101,14 @@ export function createChat(o: ChatOptions) {
     queue.push(clean);
   }
 
+  // Réponses envoyées récemment : si le bot utilise le compte du streamer, on ne lit pas ses propres réponses
+  const sent: string[] = [];
   function flush(): void {
     if (!ready || !ws || !queue.length) return;
-    ws.send(`PRIVMSG #${channel} :${queue.shift()}`);
+    const text = queue.shift() as string;
+    sent.push(text);
+    if (sent.length > 30) sent.shift();
+    ws.send(`PRIVMSG #${channel} :${text}`);
   }
 
   async function handleLine(raw: string): Promise<void> {
@@ -138,7 +143,13 @@ export function createChat(o: ChatOptions) {
       return;
     }
     const msg = toChatMessage(l);
-    if (!msg || msg.user.login === user) return;
+    if (!msg) return;
+    if (msg.user.login === user) {
+      // Compte du bot séparé : on ignore tout ce qu'il écrit. Même compte que la chaîne : seulement ses réponses.
+      if (user !== channel) return;
+      const k = sent.indexOf(msg.text);
+      if (k !== -1) return void sent.splice(k, 1);
+    }
     activity++;
     bus.emit('twitch.message', { user: msg.user, text: msg.text, mod: !!msg.mod });
     try {
