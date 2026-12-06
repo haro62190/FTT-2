@@ -14,7 +14,8 @@
     "migrate:twitch": "node scripts/migrate-twitch.mts",
     "guide": "node scripts/guide.js",
     "invite": "node scripts/invite.js",
-    "banner": "node scripts/banner.js"
+    "banner": "node scripts/banner.js",
+    "backup:db": "node scripts/backup-db.js"
   },
   "engines": {
     "node": ">=22.18"

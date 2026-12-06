@@ -19,11 +19,16 @@ flock -n 9 || exit 0
 
 BRANCH="${BRANCH:-$(git rev-parse --abbrev-ref HEAD)}"
 PM2_NAME="${PM2_NAME:-bot-discord}"
+# Avec systemd au lieu de pm2 : SERVICE=kensei (nom du service, voir deploy/kensei.service)
+SERVICE="${SERVICE:-}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
 PENDING=.update-pending   # étapes restant à faire
 PREV=.update-prev         # version qui marchait avant la mise à jour
 BAD=.update-bad           # version fautive à ignorer
 
+restart_bot() {
+  if [ -n "$SERVICE" ]; then systemctl restart "$SERVICE"; else pm2 restart "$PM2_NAME" --update-env >/dev/null; fi
+}
 log() { echo "[$(date '+%F %T')] $*"; }
 
 git fetch --quiet origin "$BRANCH"
@@ -76,7 +81,7 @@ if grep -qx setup "$PENDING"; then
 fi
 
 STARTED=$(date +%s)
-pm2 restart "$PM2_NAME" --update-env >/dev/null
+restart_bot
 
 # Le bot est-il bien reparti ? (battement de cœur écrit après la connexion à Discord)
 healthy() {
@@ -113,5 +118,5 @@ git reset --hard --quiet "$GOOD"
 mkdir -p data
 printf '{"bad":"%s","good":"%s","at":%s000}\n' "$NEW" "$GOOD" "$(date +%s)" > data/rollback.json
 rm -f "$PENDING" "$PREV"
-pm2 restart "$PM2_NAME" --update-env >/dev/null
+restart_bot
 log "↩️  Retour arrière effectué. La version ${NEW:0:7} sera ignorée jusqu'à la prochaine sur GitHub."

@@ -1,0 +1,28 @@
+# 剣聖 Kensei (Discord + Twitch) — service systemd (alternative à pm2)
+# Installation : voir docs/INSTALLATION.md (§ systemd)
+#   sudo cp deploy/kensei.service /etc/systemd/system/kensei.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now kensei
+[Unit]
+Description=Kensei - bot Discord et Twitch des Ronins
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/bot
+# Les secrets restent dans /root/bot/.env (lu par le bot lui-même) : rien ici
+ExecStart=/usr/bin/env node src/bot.js
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.deno/bin
+Restart=always
+RestartSec=5
+# Fichiers créés lisibles par le propriétaire seulement (base, jetons, sauvegardes)
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
