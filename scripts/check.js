@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const files = ['src', 'scripts', 'config'].flatMap((d) =>
   fs
     .readdirSync(path.join(root, d))
-    .filter((f) => f.endsWith('.js'))
+    .filter((f) => f.endsWith('.js') || f.endsWith('.mts'))
     .map((f) => path.join(d, f)),
 );
 let bad = 0;
