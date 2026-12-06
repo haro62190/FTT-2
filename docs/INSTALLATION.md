@@ -33,32 +33,29 @@ npm ci --omit=dev
 npm test          # tout doit être vert avant de redémarrer
 ```
 
-## 3. Remplir `.env`
+## 3. Connecter Twitch (sans copier aucun jeton)
 
-Copie les nouvelles lignes de `.env.example` dans ton `.env` (`nano /root/bot/.env`) :
+Dans `.env`, il faut seulement (normalement déjà là pour les alertes de live) :
 
-| Variable | À quoi elle sert |
-|---|---|
-| `TWITCH_CHANNEL` | ta chaîne (ex. `haro62190`) |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | ton application Twitch (dev.twitch.tv/console/apps) |
-| `TWITCH_BOT_USERNAME`, `TWITCH_BOT_TOKEN` | le **compte du bot** dans le chat — droits `chat:read chat:edit` |
-| `TWITCH_ACCESS_TOKEN`, `TWITCH_REFRESH_TOKEN` | **ton** compte streamer — droits `moderator:read:followers channel:read:subscriptions bits:read` |
+```
+TWITCH_CHANNEL=haro62190
+TWITCH_CLIENT_ID=…
+TWITCH_CLIENT_SECRET=…
+```
 
-Les anciens noms de l'ancien bot (`BOT_USERNAME`, `BOT_OAUTH_TOKEN`) marchent encore.
+Ensuite, sur le **site de Kensei → 🔑 Connexion Twitch** :
 
-**Obtenir les jetons gratuitement, sans site tiers** — avec la Twitch CLI officielle, depuis ton PC :
+1. **Une seule fois** : copie l'adresse de redirection affichée sur la page (`https://…/twitch/callback`) dans ton application Twitch
+   (dev.twitch.tv/console/apps → ton application → *URL de redirection OAuth* → Ajouter → Enregistrer).
+2. **🟣 Connecter ma chaîne** → Twitch s'ouvre → connecte-toi avec **ton** compte → Autoriser.
+3. **🤖 Connecter le compte du bot** : idéalement un **compte Twitch séparé** (gratuit, ex. `kensei_bot`).
+   Ouvre le site dans une **fenêtre de navigation privée**, connecte-toi sur Twitch avec ce compte, puis clique sur le bouton.
+   Dans ton chat Twitch : `/mod kensei_bot`.
 
-1. Dans ton application Twitch, ajoute l'URL de redirection `http://localhost:3000`.
-2. `twitch configure` (colle Client ID et Client Secret), puis :
-   - jeton streamer (connecté sur **ton** compte dans le navigateur) :
-     `twitch token -u -s "moderator:read:followers channel:read:subscriptions bits:read"`
-   - jeton du bot (connecté sur le **compte du bot**) :
-     `twitch token -u -s "chat:read chat:edit"`
-3. Recopie *Access Token* et *Refresh Token* dans `.env` sur le VPS, sans les montrer à personne.
+Les jetons vont directement dans `data/` (mode 600, ignorés par git), ne s'affichent jamais et se renouvellent tout seuls.
+Les variables `TWITCH_BOT_TOKEN` / `TWITCH_ACCESS_TOKEN` du `.env` restent possibles (prioritaires) mais ne sont plus nécessaires.
 
-Le compte du bot doit être **modérateur** de ta chaîne : dans ton chat, `/mod nom_du_bot`.
-
-## 4. Importer les données de l'ancien bot Twitch (une seule fois)
+## 4. (Seulement si tu avais l'ancien bot Twitch) Importer ses données
 
 Copie `data.json` et `tokens.json` de l'ancien bot sur le VPS (par `scp`, pas par Discord), puis :
 

@@ -147,6 +147,7 @@ const NAV = [
   ['/salons-jeux', '🕹️ Salons par jeu'],
   ['#', 'Stream'],
   ['/notifications', '📡 Twitch, TikTok & YouTube'],
+  ['/connexion-twitch', '🔑 Connexion Twitch'],
   ['/lives', '📺 Lives & statistiques'],
   ['/stats-reunies', '📊 Stats Twitch + Discord'],
   ['/clips', '🎬 Galerie de clips'],
@@ -651,6 +652,8 @@ Object.assign(pages, require('./dashboard-admin')({ esc, csrf, checkbox, fetchMe
 Object.assign(pages, require('./dashboard-community')({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }));
 Object.assign(pages, require('./dashboard-ops')({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }));
 Object.assign(pages, require('./dashboard-site')({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }));
+const twitchSite = require('./dashboard-twitch')({ esc, csrf, base: BASE });
+Object.assign(pages, twitchSite.pages);
 
 // ───────────────────────── Connexion Discord ─────────────────────────
 
@@ -776,6 +779,14 @@ function start(client, guildId) {
         return send(res, 403, page(null, '', 'Accès refusé', '<p>Tu n\'as plus les droits d\'administration.</p>'));
       }
 
+      // 🔑 Connexion des comptes Twitch (admins seulement : on est après la vérification des droits)
+      if (req.method === 'GET' && (url.pathname === '/twitch/connect' || url.pathname === '/twitch/callback')) {
+        const r = await twitchSite.route(url, sess, guild);
+        if (r.location) return redirect(res, r.location);
+        sess.flash = r.flash;
+        require('./audit').record({ userId: sess.userId, user: sess.username, source: 'web', action: url.pathname, details: r.flash });
+        return redirect(res, '/connexion-twitch');
+      }
       if (url.pathname === '/api/live') {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         return res.end(JSON.stringify(liveStats(guild)));
