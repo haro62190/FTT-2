@@ -99,3 +99,28 @@ test('file d\'envoi : une ligne, 450 caractères max, 50 en attente au plus', ()
   for (let k = 0; k < 60; k++) chat.say(`m${k}`);
   assert.equal(chat.queueLength(), 50);
 });
+
+test('bot sur le compte du streamer : ses commandes sont lues, ses propres réponses ignorées', async () => {
+  const sent: string[] = [];
+  const seen: string[] = [];
+  const chat = createChat({
+    username: 'haro62190',
+    token: 'x',
+    channel: 'haro62190',
+    onMessage: async (m) => {
+      seen.push(m.text);
+      return m.text === '!ping' ? ['pong !'] : [];
+    },
+    createSocket: () => ({ send: (d: string) => void sent.push(d), close() {}, onopen: null, onmessage: null, onclose: null, onerror: null }),
+    sendEveryMs: 5,
+    log: { log() {}, warn() {}, error() {} },
+  });
+  chat.start();
+  await chat.handleLine(':haro62190!haro62190@haro62190.tmi.twitch.tv JOIN #haro62190');
+  await chat.handleLine(':haro62190!haro62190@haro62190.tmi.twitch.tv PRIVMSG #haro62190 :!ping');
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(sent.includes('PRIVMSG #haro62190 :pong !'));
+  await chat.handleLine(':haro62190!haro62190@haro62190.tmi.twitch.tv PRIVMSG #haro62190 :pong !');
+  chat.stop();
+  assert.deepEqual(seen, ['!ping'], 'la réponse du bot n\'est pas relue comme une commande');
+});
