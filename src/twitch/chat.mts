@@ -70,13 +70,17 @@ export type ChatOptions = {
   log?: Pick<Console, 'log' | 'warn' | 'error'>;
   /** Pour les tests : délai de reconnexion (ms) */
   retryMs?: number;
+  /** Jeton refusé (expiré) : en obtenir un nouveau (jetons connectés depuis le site) */
+  refresh?: () => Promise<string | null>;
 };
 
 export function createChat(o: ChatOptions) {
   const user = o.username.toLowerCase().replace(/^@/, '');
   const channel = o.channel.toLowerCase().replace(/^#/, '');
-  const token = o.token.startsWith('oauth:') ? o.token : `oauth:${o.token}`;
+  const asIrc = (t: string) => (t.startsWith('oauth:') ? t : `oauth:${t}`);
+  let token = asIrc(o.token);
   redact.addSecret(token);
+  let lastRefresh = 0;
   const log = o.log ?? console;
   const createSocket = o.createSocket ?? ((url: string) => new WebSocket(url) as unknown as WsLike);
   const queue: string[] = [];
@@ -108,8 +112,20 @@ export function createChat(o: ChatOptions) {
     if (l.command === 'PING') return ws?.send(`PONG :${l.trailing || 'tmi.twitch.tv'}`);
     if (l.command === 'RECONNECT') return ws?.close();
     if (l.command === 'NOTICE' && /authentication failed|improperly formatted auth|invalid nick/i.test(l.trailing)) {
+      // Jeton expiré : on le renouvelle une fois (au plus toutes les 10 min) puis on se reconnecte
+      if (o.refresh && Date.now() - lastRefresh > 600_000) {
+        lastRefresh = Date.now();
+        const fresh = await o.refresh().catch(() => null);
+        if (fresh) {
+          token = asIrc(fresh);
+          redact.addSecret(token);
+          failures = 0;
+          log.log('💬 Chat Twitch : jeton du bot renouvelé');
+          return ws?.close();
+        }
+      }
       failures = 6; // attente longue : inutile d'insister avec un mauvais jeton
-      log.error(`Chat Twitch : connexion refusée (${l.trailing}). Vérifie TWITCH_BOT_USERNAME et TWITCH_BOT_TOKEN dans .env.`);
+      log.error(`Chat Twitch : connexion refusée (${l.trailing}). Reconnecte le compte du bot sur le site (🔑 Connexion Twitch) ou vérifie TWITCH_BOT_TOKEN dans .env.`);
       return ws?.close();
     }
     if (l.command === '001') {

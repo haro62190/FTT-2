@@ -43,7 +43,11 @@ export function createEventSub({
   } catch {}
   for (const v of [st.accessToken, st.refreshToken, clientSecret]) redact.addSecret(v);
   const persist = () => {
-    fs.writeFileSync(tokenFile, JSON.stringify({ ...st, from: accessToken }), { mode: 0o600 });
+    let prev = {};
+    try {
+      prev = JSON.parse(fs.readFileSync(tokenFile, 'utf8')) as object; // garde le pseudo / les droits enregistrés
+    } catch {}
+    fs.writeFileSync(tokenFile, JSON.stringify({ ...prev, ...st, from: accessToken }), { mode: 0o600 });
     fs.chmodSync(tokenFile, 0o600);
   };
   let me: Validation | null = null;

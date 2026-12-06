@@ -17,33 +17,45 @@ import { createEventSub } from './eventsub.mts';
 import { createEvents, type Embed } from './events.mts';
 import * as link from './link.mts';
 import * as roles from './roles.mts';
+import * as oauth from './oauth.mts';
 
 type Chat = ReturnType<typeof createChat>;
 let chat: Chat | null = null;
 export const commands = createChatCommands();
 commands.register('lier', (args, m) => link.chatCommand(m, args));
 
-/** Identifiants du compte du bot (les anciens noms de l'ancien bot sont acceptés) */
-export function botCredentials(env: NodeJS.ProcessEnv = process.env): { username: string; token: string } | null {
+/** Identifiants du compte du bot : .env (anciens noms acceptés), sinon le compte connecté sur le site */
+export function botCredentials(env: NodeJS.ProcessEnv = process.env): { username: string; token: string; fromSite: boolean } | null {
   const username = (env.TWITCH_BOT_USERNAME || env.BOT_USERNAME || '').trim();
   const token = (env.TWITCH_BOT_TOKEN || env.BOT_OAUTH_TOKEN || '').trim();
-  return username && token ? { username, token } : null;
+  if (username && token) return { username, token, fromSite: false };
+  const saved = oauth.read('bot');
+  return saved ? { username: saved.login, token: saved.accessToken, fromSite: true } : null;
 }
+
+// Abonnements au bus de ce module (retirés à l'arrêt : pas de doublon après un redémarrage)
+const offs: (() => void)[] = [];
 
 export function start(): Chat | null {
   const creds = botCredentials();
   const channel = shared.twitchLogin();
   if (!creds || !channel) {
-    console.log('ℹ️  Bot du chat Twitch désactivé (TWITCH_BOT_USERNAME / TWITCH_BOT_TOKEN ou chaîne Twitch absents).');
+    console.log('ℹ️  Bot du chat Twitch désactivé : compte du bot non connecté (site → 🔑 Connexion Twitch) ou chaîne Twitch absente.');
     return null;
   }
   if (settings.on('twitchBot') === false) {
     console.log('ℹ️  Bot du chat Twitch coupé (🧩 Modules).');
     return null;
   }
-  chat = createChat({ ...creds, channel, onMessage: (m) => commands.onMessage(m) });
+  chat = createChat({
+    username: creds.username,
+    token: creds.token,
+    channel,
+    onMessage: (m) => commands.onMessage(m),
+    refresh: creds.fromSite ? () => oauth.refreshBot() : undefined,
+  });
   twitchchat.useExternal(true);
-  bus.on('twitch.message', ({ text }) => twitchchat.push(text));
+  offs.push(bus.on('twitch.message', ({ text }) => twitchchat.push(text)));
   chat.start();
   return chat;
 }
@@ -52,6 +64,7 @@ export function start(): Chat | null {
 export const say = (text: string): void => chat?.say(text);
 export const isConnected = (): boolean => !!chat?.isReady();
 export const stop = (): void => {
+  offs.splice(0).forEach((f) => f());
   stopRoles?.();
   stopRoles = null;
   eventsub?.stop();
@@ -84,7 +97,7 @@ export function startRoles(guild: Guild) {
 export async function startEvents(guild: Guild): Promise<EventSub | null> {
   const creds = eventSubCredentials();
   if (!creds) {
-    console.log('ℹ️  Événements Twitch (EventSub) désactivés : TWITCH_ACCESS_TOKEN absent (voir le guide).');
+    console.log('ℹ️  Événements Twitch désactivés : chaîne non connectée (site → 🔑 Connexion Twitch).');
     return null;
   }
   const sendActivity = (e: Embed) => {
@@ -97,8 +110,8 @@ export async function startEvents(guild: Guild): Promise<EventSub | null> {
   const recheck = (delays: number[]) => {
     for (const d of delays) setTimeout(() => twitchlive.checkLive(guild).catch(() => {}), d).unref();
   };
-  bus.on('twitch.live.start', () => recheck([3_000, 15_000, 45_000]));
-  bus.on('twitch.live.end', () => recheck([20_000, 90_000]));
+  offs.push(bus.on('twitch.live.start', () => recheck([3_000, 15_000, 45_000])));
+  offs.push(bus.on('twitch.live.end', () => recheck([20_000, 90_000])));
   eventsub = createEventSub({ ...creds, tokenFile: tokenFile() });
   const es = eventsub;
   stopRoles?.();
@@ -108,3 +121,24 @@ export async function startEvents(guild: Guild): Promise<EventSub | null> {
   return eventsub;
 }
 export const getEventSub = () => eventsub;
+
+/** Après une connexion depuis le site : tout le module Twitch repart avec les nouveaux jetons */
+export async function restart(guild: Guild): Promise<void> {
+  stop();
+  start();
+  startRoles(guild);
+  await startEvents(guild).catch((e: Error) => console.error('Événements Twitch :', e.message));
+}
+
+/** État pour le site (aucun jeton, seulement les pseudos) */
+export function status() {
+  const bot = botCredentials();
+  return {
+    app: !!oauth.app(),
+    channel: shared.twitchLogin() || null,
+    bot: bot ? { login: bot.username, fromSite: bot.fromSite } : null,
+    streamer: eventsub?.me()?.login ?? oauth.read('streamer')?.login ?? (eventSubCredentials() ? '(jeton présent)' : null),
+    chatConnected: isConnected(),
+    eventsActive: !!eventsub?.me(),
+  };
+}
