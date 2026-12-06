@@ -10,7 +10,11 @@ ENV="$BOT_DIR/.env"
 
 # 1) Le bot doit savoir quel domaine sert la vitrine
 touch "$ENV"
-if grep -q '^PUBLIC_HOST=' "$ENV"; then sed -i "s/^PUBLIC_HOST=.*/PUBLIC_HOST=$DOMAIN/" "$ENV"; else echo "PUBLIC_HOST=$DOMAIN" >> "$ENV"; fi
+setenv() { if grep -q "^$1=" "$ENV"; then sed -i "s|^$1=.*|$1=$2|" "$ENV"; else echo "$1=$2" >> "$ENV"; fi; }
+setenv PUBLIC_HOST "$DOMAIN"
+# Adresse publique du tableau de bord (connexion Discord, connexion Twitch, lien « Espace staff »)
+setenv DASHBOARD_URL "https://bot.$DOMAIN"
+setenv DASHBOARD_TRUST_PROXY 1
 
 # 2) Caddy : tableau de bord, vitrine, surveillance (l'ancien fichier est gardé en .bak)
 [ -f /etc/caddy/Caddyfile ] && cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.$(date +%F-%H%M).bak"
@@ -37,5 +41,6 @@ pm2 restart bot-discord --update-env >/dev/null && pm2 save >/dev/null
 echo
 echo "✅ Vitrine : https://$DOMAIN  (et https://www.$DOMAIN)"
 echo "✅ Tableau de bord : https://bot.$DOMAIN"
+echo "⚠️  Portail Discord (discord.com/developers) → ton appli → OAuth2 → Redirects : ajoute https://bot.$DOMAIN/callback"
 echo "ℹ️  Surveillance : https://status.$DOMAIN (après scripts/uptime-kuma-install.sh)"
 echo "Le certificat HTTPS est obtenu automatiquement en moins d'une minute si le DNS pointe bien vers ce VPS."

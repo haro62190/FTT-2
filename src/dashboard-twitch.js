@@ -47,7 +47,9 @@ module.exports = ({ esc, csrf, base }) => {
       }
       const s = tw().status();
       const uri = esc(redirectUri());
+      const local = !base.startsWith('https://');
       const body = `
+      ${local ? `<div class="card"><p>⚠️ L'adresse du site est <code>${esc(base)}</code> : Twitch ne pourra pas revenir ici depuis Internet. Dans <code>.env</code>, mets <code>DASHBOARD_URL=https://bot.ton-domaine</code> (ex. <code>https://bot.haro62190.tech</code>), puis redémarre le bot.</p></div>` : ''}
       <div class="card"><h3>État</h3><table>
         ${row(s.app, 'Application Twitch', s.app ? 'TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET présents' : 'à renseigner dans <code>.env</code> (voir étape 1)')}
         ${row(!!s.channel, 'Chaîne', s.channel ? esc(s.channel) : 'TWITCH_CHANNEL absent du <code>.env</code>')}
