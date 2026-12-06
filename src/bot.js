@@ -356,7 +356,9 @@ client.once(Events.ClientReady, async () => {
   // Module Twitch (bot du chat) : TypeScript, nécessite Node 22.18+
   if (process.features?.typescript) {
     try {
-      require('./twitch/index.mts').start();
+      const tw = require('./twitch/index.mts');
+      tw.start();
+      tw.startEvents(guild).catch((e) => console.error('Événements Twitch :', e.message));
     } catch (e) {
       console.error('Module Twitch :', e.message);
     }

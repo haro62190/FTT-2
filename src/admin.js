@@ -392,6 +392,14 @@ const commands = [
       )
       .addSubcommand((s) =>
         s
+          .setName('salons')
+          .setDescription('Choisir les salons des annonces Twitch')
+          .addChannelOption((o) => o.setName('annonces_live').setDescription('Où annoncer le début des lives').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
+          .addChannelOption((o) => o.setName('activite_twitch').setDescription('Journal des follows, abonnements, raids et bits').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
+          .addBooleanOption((o) => o.setName('par_defaut').setDescription('Revenir aux salons créés par /setup')),
+      )
+      .addSubcommand((s) =>
+        s
           .setName('reinitialiser')
           .setDescription('Remettre une partie des réglages par défaut')
           .addStringOption((o) =>
@@ -431,6 +439,18 @@ const commands = [
           const v = i.options.getBoolean(k);
           if (v !== null) settings.set(`notifications.${k}`, v);
         }
+      } else if (sub === 'salons') {
+        if (i.options.getBoolean('par_defaut')) {
+          settings.set('channels.live', null);
+          settings.set('channels.twitch_activity', null);
+        }
+        for (const [opt, key] of [['annonces_live', 'live'], ['activite_twitch', 'twitch_activity']]) {
+          const ch = i.options.getChannel(opt);
+          if (!ch) continue;
+          const perms = ch.permissionsFor?.(i.guild.members.me);
+          if (!perms?.has([P.ViewChannel, P.SendMessages, P.EmbedLinks])) return i.reply(ephemeral(`⛔ Je ne peux pas écrire dans ${ch} (il me faut Voir le salon, Envoyer des messages et Intégrer des liens).`));
+          settings.set(`channels.${key}`, ch.id);
+        }
       } else if (sub === 'reinitialiser') {
         const part = i.options.getString('partie');
         if (!(await confirm(i, `♻️ Remettre par défaut : **${part === '*' ? 'tous les réglages' : part}** ?`, { danger: true, yes: 'Réinitialiser' }))) return;
@@ -445,6 +465,7 @@ const commands = [
           { name: '🏮 Bienvenue / départ', value: `${s.welcome.enabled ? '✅' : '⛔'} bienvenue · ${s.goodbye.enabled ? '✅' : '⛔'} départ — \`/welcome\``, inline: false },
           { name: '⚔️ Niveaux', value: `${s.levels.enabled ? '✅ actifs' : '⛔ désactivés'} · annonces ${s.levels.announce ? '✅' : '⛔'}`, inline: true },
           { name: '📡 Notifications', value: `Twitch ${s.notifications.twitch ? '✅' : '⛔'} · TikTok ${s.notifications.tiktok ? '✅' : '⛔'}`, inline: true },
+          { name: '📺 Salons Twitch', value: `Annonces des lives : ${require('./shared').channelFor(i.guild, 'live') ?? '—'}\nActivité (follows, abos, raids, bits) : ${require('./shared').channelFor(i.guild, 'twitch_activity') ?? '—'}\n\`/config salons\` pour changer` },
           { name: '🎖️ Récompenses de niveau', value: rewards.slice(0, 1024) },
           { name: '🛡️ Modération', value: '`/moderation voir`' },
         )

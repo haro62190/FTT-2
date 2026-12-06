@@ -115,6 +115,7 @@ module.exports = {
         { key: 'schedule', name: '🗓️┃planning', formerNames: ['📅・planning'], type: 'text', access: 'members-readonly', topic: 'Le planning des streams de la semaine.' },
         { key: 'youtube', name: '▶️┃youtube', type: 'text', access: 'members-readonly', topic: 'Mes nouvelles vidéos et Shorts YouTube, postés automatiquement.' },
         { key: 'tiktok', name: '📱┃tiktok', formerNames: ['📱・tiktok'], type: 'text', access: 'members-readonly', topic: 'Mes nouvelles vidéos TikTok, postées automatiquement.' },
+        { key: 'twitch_activity', name: '🟣┃activité-twitch', type: 'text', access: 'members-readonly', topic: 'Follows, abonnements, raids et bits de la chaîne Twitch, en direct.' },
       ],
     },
     {
