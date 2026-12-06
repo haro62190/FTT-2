@@ -97,10 +97,28 @@ async function onSpike(spike) {
     .catch(() => {});
 }
 
+// Quand le bot du chat Twitch (src/twitch/chat.mts) est connecté, il transmet les messages ici :
+// pas de seconde connexion anonyme.
+let external = false;
+const useExternal = (on) => {
+  external = !!on;
+};
+/** Message reçu par la connexion du bot du chat */
+const push = (text) => {
+  if (detector && joined) detector.push(Date.now(), String(text ?? ''));
+};
+
 function connect(login) {
   stop();
   joined = login.toLowerCase();
   detector = createDetector({ factor: settings.get('notifications.highlightFactor') ?? 3, min: settings.get('notifications.highlightMin') ?? 15 });
+  if (external) {
+    tickTimer = setInterval(() => {
+      const spike = detector?.check(Date.now());
+      if (spike) onSpike(spike).catch((e) => console.error('Moments forts :', e.message));
+    }, BUCKET_MS);
+    return console.log(`💥 Moments forts : lecture du chat de ${joined} via le bot du chat`);
+  }
   if (typeof WebSocket === 'undefined') return console.warn('💥 Moments forts : WebSocket indisponible (Node 22 requis).');
   ws = new WebSocket(IRC);
   ws.onopen = () => {
@@ -158,4 +176,4 @@ function recapLines(highlights = [], vodUrl = null) {
   });
 }
 
-module.exports = { createDetector, sync, stop, recapLines, hms };
+module.exports = { createDetector, sync, stop, recapLines, hms, useExternal, push };

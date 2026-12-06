@@ -353,6 +353,14 @@ client.once(Events.ClientReady, async () => {
   require('./nights').start(client, guild);
   require('./livegames').start(client);
   require('./polls').start(client);
+  // Module Twitch (bot du chat) : TypeScript, nécessite Node 22.18+
+  if (process.features?.typescript) {
+    try {
+      require('./twitch/index.mts').start();
+    } catch (e) {
+      console.error('Module Twitch :', e.message);
+    }
+  }
   require('./notify').start(client);
   require('./social').start(guild);
   require('./challenges').start(client, guild);

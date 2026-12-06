@@ -241,6 +241,7 @@ const MODULES = [
   ['tiktok', '📱 Alertes TikTok', 'notifications.tiktok', 'Stream'],
   ['youtube', '▶️ Alertes YouTube', 'notifications.youtube', 'Stream'],
   ['milestones', '🎉 Paliers d\'abonnés', 'modules.milestones', 'Stream'],
+  ['twitchBot', '💬 Bot du chat Twitch (!ryo, !duel, !omikuji…)', 'modules.twitchBot', 'Stream'],
   ['highlights', '💥 Moments forts (lecture du chat Twitch)', 'modules.highlights', 'Stream'],
   ['liveGames', '🎲 Quiz, pronostics et votes du live', 'modules.liveGames', 'Stream'],
   ['guardian', '🛡️ Kensei Guardian (alertes de surveillance du bot)', 'modules.guardian', 'Sécurité'],
