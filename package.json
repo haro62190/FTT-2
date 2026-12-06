@@ -9,18 +9,24 @@
     "start": "node src/bot.js",
     "check": "node scripts/check.js",
     "dev": "node scripts/dev.js",
-    "test": "node --test \"tests/**/*.test.js\"",
+    "test": "node --test \"tests/**/*.test.js\" \"tests/**/*.test.mts\"",
+    "typecheck": "tsc -p .",
+    "migrate:twitch": "node scripts/migrate-twitch.mts",
     "guide": "node scripts/guide.js",
     "invite": "node scripts/invite.js",
     "banner": "node scripts/banner.js"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.18"
   },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
     "@resvg/resvg-js": "^2.6.2",
     "discord.js": "^14.28.1",
     "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
   }
 }

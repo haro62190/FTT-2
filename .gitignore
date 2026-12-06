@@ -7,3 +7,7 @@ cookies.txt
 .update-prev
 .update-bad
 graphify-out/
+# Fichiers de l'ancien bot Twitch (à importer avec npm run migrate:twitch, jamais à publier)
+tokens.json
+data.json
+twitch-tokens.json

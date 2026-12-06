@@ -5,6 +5,10 @@
  */
 require('dotenv').config();
 require('./logger').install();
+// Le module Twitch est écrit en TypeScript (.mts), exécuté directement par Node 22.18 ou plus récent
+if (!process.features?.typescript) {
+  console.error(`❌ Node.js ${process.version} est trop ancien : il faut Node 22.18 ou plus récent (sudo apt install -y nodejs après la mise à jour NodeSource, voir README).`);
+}
 const { AttachmentBuilder, Client, GatewayIntentBits, Partials, EmbedBuilder, Events, MessageFlags } = require('discord.js');
 const { TwitchClient } = require('./twitch');
 const commands = require('./commands');
