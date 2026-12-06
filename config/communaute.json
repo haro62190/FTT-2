@@ -1,0 +1,100 @@
+{
+  "_lisezmoi": "Réglages de la communauté (Twitch + Discord), en français. Modifie les textes et les nombres, garde les {variables}. Le bot relit ce fichier au redémarrage.",
+
+  "rangs": [
+    { "min": 0, "nom": "Paysan", "emoji": "🌾" },
+    { "min": 100, "nom": "Ashigaru", "emoji": "🗡️" },
+    { "min": 500, "nom": "Rōnin", "emoji": "🥷" },
+    { "min": 1500, "nom": "Samouraï", "emoji": "⚔️" },
+    { "min": 5000, "nom": "Shogun", "emoji": "🏯" }
+  ],
+
+  "gains": {
+    "twitchParMessage": 5,
+    "delaiEntreGainsSecondes": 60
+  },
+
+  "duel": {
+    "secondesPourAccepter": 60,
+    "miseMinimum": 0
+  },
+
+  "antiSpamSecondes": 3,
+
+  "omikuji": [
+    { "texte": "Dai-kichi (très grande chance) 🌸", "ryo": 50, "poids": 1 },
+    { "texte": "Chū-kichi (chance moyenne) ⚔️", "ryo": 25, "poids": 3 },
+    { "texte": "Shō-kichi (petite chance) 🍃", "ryo": 10, "poids": 4 },
+    { "texte": "Sue-kichi (chance à venir) 🌙", "ryo": 5, "poids": 3 },
+    { "texte": "Kyō (malchance) 👹", "ryo": 0, "poids": 1 }
+  ],
+
+  "defis": [
+    "Gagner une partie en n'utilisant que le pistolet.",
+    "Terminer la partie sans mourir plus de 3 fois.",
+    "Faire 5 éliminations au couteau.",
+    "Jouer une partie entière sans viser (tir à la hanche).",
+    "Choisir l'arme que le chat te dit et la garder toute la partie.",
+    "Finir premier au classement de l'équipe."
+  ],
+
+  "commandesFixes": {
+    "discord": "Rejoins les ronins sur Discord : https://haro62190.tech",
+    "planning": "Planning des lives : https://haro62190.tech",
+    "setup": "i9-14900KF · RTX 4080 SUPER 16 Go · 64 Go DDR5 · Elgato Wave DX · DT 770 Pro · Logitech G915 / G502 X PLUS",
+    "regles": "Respect de tout le monde · pas de spam ni de pub · pas de spoil sans demander · bonne humeur obligatoire."
+  },
+
+  "minuterie": {
+    "minutes": 20,
+    "messagesMinimum": 5,
+    "messages": [
+      "🌸 Tu aimes le live ? Un follow aide beaucoup la chaîne. Merci, ronin !",
+      "⛩️ Tape !omikuji pour tirer ta fortune du jour, ou !duel @pseudo 10 pour défier un autre ronin.",
+      "🎯 Un défi pour la prochaine partie ? Tape !defi.",
+      "🔗 Tu es aussi sur Discord ? Tape /lier là-bas pour réunir tes ryo et ton rang."
+    ]
+  },
+
+  "annonces": {
+    "chat": true,
+    "maxParMinute": 8,
+    "mentionLive": ""
+  },
+
+  "recompenses": {
+    "follow": 50,
+    "sub": 200,
+    "resub": 200,
+    "gift": 100
+  },
+
+  "messages": {
+    "ryo": "{user}, tu possèdes {ryo} ryo — rang : {rang}.",
+    "classementVide": "Le dojo est encore vide.",
+    "classement": "🏯 Dojo des ronins : {liste}",
+    "duelUsage": "{user}, usage : !duel @pseudo mise",
+    "duelPasAssez": "{user}, tu n'as pas assez de ryo ({ryo}).",
+    "duelDefi": "⚔️ {user} défie {cible} pour {mise} ryo ! {cible}, tape !accepter dans les {secondes} secondes.",
+    "duelDefiHonneur": "⚔️ {user} défie {cible} pour l'honneur ! {cible}, tape !accepter dans les {secondes} secondes.",
+    "duelAucun": "{user}, aucun duel en attente.",
+    "duelAnnule": "Duel annulé : un des deux n'a plus assez de ryo.",
+    "duelGagne": "🗡️ Éclair d'acier ! {gagnant} terrasse {perdant} et remporte {mise} ryo.",
+    "duelGagneHonneur": "🗡️ Éclair d'acier ! {gagnant} terrasse {perdant}. L'honneur est sauf.",
+    "omikujiDeja": "{user}, tu as déjà tiré ton omikuji aujourd'hui. Reviens demain.",
+    "omikuji": "⛩️ {user}, ton omikuji : {fortune}{bonus}",
+    "defi": "🎯 Défi du ronin : {defi}",
+    "citationAjoutee": "Citation #{n} ajoutée.",
+    "citationAucune": "Aucune citation pour l'instant.",
+    "citation": "📜 #{n} : {texte}",
+    "shoutout": "🌸 Allez voir {cible} sur https://twitch.tv/{cible} — vous allez adorer !",
+    "commandes": "Commandes : {liste}",
+    "follow": "🌸 Bienvenue chez les ronins, {user} !{bonus}",
+    "sub": "⛩️ {user} devient un samouraï ({tier}) ! Merci pour le soutien !{bonus}",
+    "resub": "⛩️ {user} renouvelle son serment pour {mois} mois ! Merci, guerrier !{bonus}",
+    "gift": "🎁 {user} offre {nb} abonnement(s) à la communauté ! Respect !{bonus}",
+    "raid": "⚔️ Raid de {user} avec {viewers} guerriers ! Bienvenue à tous les ronins !",
+    "cheer": "💎 {user} lance {bits} bits ! Merci !",
+    "bonus": " (+{ryo} ryo offerts)"
+  }
+}
