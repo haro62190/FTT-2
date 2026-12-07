@@ -148,6 +148,7 @@ const NAV = [
   ['#', 'Stream'],
   ['/notifications', '📡 Twitch, TikTok & YouTube'],
   ['/connexion-twitch', '🔑 Connexion Twitch'],
+  ['/chat-twitch', '💬 Chat Twitch'],
   ['/lives', '📺 Lives & statistiques'],
   ['/stats-reunies', '📊 Stats Twitch + Discord'],
   ['/clips', '🎬 Galerie de clips'],
@@ -654,6 +655,7 @@ Object.assign(pages, require('./dashboard-ops')({ esc, csrf, checkbox, fetchMemb
 Object.assign(pages, require('./dashboard-site')({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }));
 const twitchSite = require('./dashboard-twitch')({ esc, csrf, base: BASE });
 Object.assign(pages, twitchSite.pages);
+Object.assign(pages, require('./dashboard-twitchchat')({ esc, csrf }));
 
 // ───────────────────────── Connexion Discord ─────────────────────────
 
