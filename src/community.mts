@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import settings from './settings.js';
 
 export type Rank = { min: number; nom: string; emoji: string };
 export type Fortune = { texte: string; ryo: number; poids: number };
@@ -37,9 +38,33 @@ export function validate(c: CommunityConfig): CommunityConfig {
 }
 
 let cached: CommunityConfig | null = null;
-export function community(): CommunityConfig {
+
+/** Réglages modifiés depuis le site (🟣 Chat Twitch) : ils remplacent ceux du fichier */
+export type ChatOverrides = {
+  commandesFixes?: Record<string, string>;
+  minuterie?: { minutes?: number; messagesMinimum?: number; messages?: string[] };
+  messages?: Record<string, string>;
+  recompenses?: Partial<CommunityConfig['recompenses']>;
+};
+const overrides = (): ChatOverrides => (settings.raw('twitchChat') as ChatOverrides | undefined) ?? {};
+
+/** Le fichier seul, sans les réglages du site */
+export function baseCommunity(): CommunityConfig {
   cached ??= validate(JSON.parse(fs.readFileSync(FILE, 'utf8')) as CommunityConfig);
   return cached;
+}
+
+export function community(): CommunityConfig {
+  const base = baseCommunity();
+  const o = overrides();
+  if (!Object.keys(o).length) return base;
+  return {
+    ...base,
+    commandesFixes: o.commandesFixes ?? base.commandesFixes,
+    minuterie: { ...base.minuterie, ...o.minuterie },
+    messages: { ...base.messages, ...o.messages },
+    recompenses: { ...base.recompenses, ...o.recompenses },
+  };
 }
 /** Pour les tests : remplacer la configuration */
 export function setCommunity(c: CommunityConfig | null): void {
