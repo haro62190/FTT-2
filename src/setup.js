@@ -14,7 +14,7 @@ if (!DISCORD_TOKEN || !GUILD_ID) {
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
-client.once('ready', async () => {
+client.once('clientReady', async () => {
   try {
     const guild = await client.guilds.fetch(GUILD_ID);
     console.log(`🚀 Configuration de "${guild.name}" avec ${client.user.tag}`);
