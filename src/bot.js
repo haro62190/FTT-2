@@ -365,6 +365,7 @@ client.once(Events.ClientReady, async () => {
     }
   }
   require('./notify').start(client);
+  require('./lab-annonces').start(guild); // 📤 annonces validées dans le KENSEI LAB
   require('./social').start(guild);
   require('./challenges').start(client, guild);
   require('./insights').start(guild);
