@@ -81,3 +81,20 @@ test('tick : publie une fois, écrit le résultat, supprime la demande, refuse l
     Object.assign(shared, orig);
   }
 });
+
+test('écriture du résultat : un .tmp ou un résultat piégés par un lien n\'écrasent pas leur cible', async () => {
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
+  const victim = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'victime-')), 'precieux.json');
+  fs.writeFileSync(victim, 'intact');
+  fs.symlinkSync(victim, path.join(dir, 'ann-30.result.json.tmp'));
+  fs.symlinkSync(victim, path.join(dir, 'ann-31.result.json'));
+  put('ann-30.json', '{oups');
+  put('ann-31.json', '{oups');
+  await ann.tick({});
+  assert.equal(fs.readFileSync(victim, 'utf8'), 'intact');
+  for (const n of [30, 31]) {
+    const f = path.join(dir, `ann-${n}.result.json`);
+    assert.equal(fs.lstatSync(f).isFile(), true);
+    assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).ok, false);
+  }
+});
