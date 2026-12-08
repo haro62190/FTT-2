@@ -272,7 +272,7 @@ function snapshotChannel(channel) {
 function snapshotRole(role) {
   deletedRoles.set(role.id, {
     name: role.name,
-    color: role.color,
+    colors: { primaryColor: role.colors?.primaryColor ?? role.color ?? 0 },
     hoist: role.hoist,
     mentionable: role.mentionable,
     permissions: role.permissions.bitfield,

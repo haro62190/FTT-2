@@ -57,7 +57,7 @@ async function ensure(guild, log = () => {}) {
       const m = (map()[game] ??= {});
       let role = (m.roleId && guild.roles.cache.get(m.roleId)) || guild.roles.cache.find((r) => r.name === roleName(game));
       if (!role) {
-        role = await guild.roles.create({ name: roleName(game), color: 0x5c5c5c, mentionable: true, reason: 'Salons par jeu' });
+        role = await guild.roles.create({ name: roleName(game), colors: { primaryColor: 0x5c5c5c }, mentionable: true, reason: 'Salons par jeu' });
         out.created.push(role.name);
       }
       m.roleId = role.id;
