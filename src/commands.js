@@ -439,6 +439,7 @@ commands.push(
   ...require('./guardian').commands,
   ...require('./notify').commands,
   ...require('./gamechannels').commands,
+  ...require('./lab').commands,
   // /lier, /delier : module Twitch en TypeScript (Node 22.18+)
   ...(process.features?.typescript ? require('./twitch/discord.mts').commands : []),
 );

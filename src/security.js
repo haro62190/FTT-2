@@ -247,6 +247,8 @@ const ignoredChannels = new Set();
 const isDisposable = (id) => require('./tempvoice').isTempChannel(id) || require('./tickets').isTicketChannel(id);
 
 function snapshotChannel(channel) {
+  // KENSEI LAB : indépendant de Kensei, jamais restauré
+  if (require('./lab').isLabChannel(channel.id, channel.parentId)) return;
   if (isDisposable(channel.id)) {
     ignoredChannels.add(channel.id);
     setTimeout(() => ignoredChannels.delete(channel.id), 10 * 60_000);
@@ -270,6 +272,7 @@ function snapshotChannel(channel) {
 }
 
 function snapshotRole(role) {
+  if (require('./lab').isLabRole(role.id)) return; // KENSEI LAB : jamais restauré
   deletedRoles.set(role.id, {
     name: role.name,
     colors: { primaryColor: role.colors?.primaryColor ?? role.color ?? 0 },
@@ -341,6 +344,8 @@ async function onAuditEntry(entry, guild) {
   if (!type || !S.antiNuke) return;
   // Supprimer un vocal temporaire ou un ticket n'est pas une attaque
   if (entry.action === A.ChannelDelete && (ignoredChannels.has(entry.targetId) || isDisposable(entry.targetId))) return;
+  // Le bot KENSEI LAB gère ses webhooks dans ses propres salons
+  if (entry.action === A.WebhookCreate && require('./lab').isLabWebhook(entry)) return;
   const id = entry.executorId;
   if (!id || id === guild.client.user.id || id === guild.ownerId || WHITELIST.has(id)) return;
 
@@ -473,4 +478,4 @@ async function resumeLockdown(guild) {
   }
 }
 
-module.exports = { register, commands, lockdown, resumeLockdown, startLockdown, endLockdown };
+module.exports = { register, commands, onAuditEntry, snapshotChannel, snapshotRole, lockdown, resumeLockdown, startLockdown, endLockdown };
