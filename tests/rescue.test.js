@@ -12,7 +12,7 @@ function makeGuild({ id, name, ownerId = 'owner', admin = true } = {}) {
   const everyone = { id, name: '@everyone', position: 0, managed: false, editable: false, permissions: new PermissionsBitField(0n), setPermissions: async (p) => (everyone.permissions = new PermissionsBitField(p)) };
   roles.set(id, everyone);
   const mkRole = (data) => {
-    const r = { id: String(nextId++), name: data.name, color: data.color ?? 0, hoist: !!data.hoist, mentionable: false, managed: false, editable: true, position: roles.size, permissions: new PermissionsBitField(data.permissions ?? 0n), guild: g };
+    const r = { id: String(nextId++), name: data.name, color: data.colors?.primaryColor ?? data.color ?? 0, hoist: !!data.hoist, mentionable: false, managed: false, editable: true, position: roles.size, permissions: new PermissionsBitField(data.permissions ?? 0n), guild: g };
     r.edit = async (f) => Object.assign(r, { ...f, permissions: new PermissionsBitField(f.permissions ?? r.permissions.bitfield) });
     roles.set(r.id, r);
     return r;
@@ -96,6 +96,7 @@ test('restauration sur le serveur de secours, puis rôles rendus aux membres (sa
   const res = await rescue.restoreTo(target, { log: (l) => lines.push(l) });
   const names = [...target.roles.cache.values()].map((r) => r.name);
   for (const n of ['🛡️ Modérateur', '⚔️ Ronin', '👑 Chef']) assert.ok(names.includes(n), n);
+  assert.equal([...target.roles.cache.values()].find((r) => r.name === '⚔️ Ronin').color, 0x5c5c5c, 'couleur du rôle restaurée (colors.primaryColor)');
   const chans = [...target.channels.cache.values()].map((c) => c.name);
   for (const n of ['🏯 道場 ・ LE DOJO', '🍜┃discussion', '🌃 Shibuya']) assert.ok(chans.includes(n), n);
   assert.equal(target.channels.cache.find((c) => c.name === '🍜┃discussion').parentId, target.channels.cache.find((c) => c.name === '🏯 道場 ・ LE DOJO').id, 'salon rangé dans sa catégorie');

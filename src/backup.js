@@ -219,7 +219,7 @@ async function restore(guild, data, log = console.log) {
     // Sans Administrateur, Discord refuse de créer un rôle ayant une permission que le bot n'a pas :
     // on crée quand même le rôle (sans ces permissions) au lieu de le perdre, et on le signale.
     const { bits, dropped } = grantable(guild, BigInt(r.permissions), role?.permissions.bitfield ?? 0n);
-    const fields = { name: r.name, color: r.color, hoist: r.hoist, mentionable: r.mentionable, permissions: bits };
+    const fields = { name: r.name, colors: { primaryColor: r.color ?? 0 }, hoist: r.hoist, mentionable: r.mentionable, permissions: bits };
     if (dropped.length) log(`  ⚠ ${r.name} : permissions non recopiées (le bot ne les a pas) : ${dropped.join(', ')}`);
     if (!role) {
       role = await guild.roles.create({ ...fields, reason: 'Restauration de sauvegarde' }).catch((e) => log(`  ⚠ ${r.name} : ${e.message}`));

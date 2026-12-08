@@ -91,7 +91,7 @@ async function ensureRoles(guild, log = console.log) {
   for (const def of config.roles) {
     const data = {
       name: def.name,
-      color: def.color,
+      colors: { primaryColor: def.color ?? 0 },
       hoist: !!def.hoist,
       mentionable: false, // seuls le staff et le bot peuvent mentionner les rôles
       permissions: def.admin
@@ -107,7 +107,7 @@ async function ensureRoles(guild, log = console.log) {
       if (existing.editable) {
         const { bits, dropped } = require('./permissions').grantable(guild, data.permissions, existing.permissions.bitfield);
         if (dropped.length) log(`  ⚠ ${def.name} : à donner à la main dans Discord (le bot ne peut pas) → ${dropped.join(', ')}`);
-        await existing.edit({ name: def.name, color: data.color, hoist: data.hoist, permissions: bits });
+        await existing.edit({ name: def.name, colors: data.colors, hoist: data.hoist, permissions: bits });
       } else {
         log(`  ⚠ ${existing.name} est au-dessus du rôle du bot : impossible de le modifier`);
       }
