@@ -98,3 +98,13 @@ test('écriture du résultat : un .tmp ou un résultat piégés par un lien n\'�
     assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).ok, false);
   }
 });
+
+test('un tube nommé (mkfifo) est refusé sans bloquer Kensei', () => {
+  const fifo = path.join(dir, 'ann-40.json');
+  fs.rmSync(fifo, { force: true });
+  require('child_process').execFileSync('mkfifo', ['-m', '600', fifo]);
+  const r = ann.readRequest(fifo, { expectedUid: uid }); // bloquerait indéfiniment sans O_NONBLOCK
+  assert.equal(r.ok, false);
+  assert.match(r.error, /ordinaire/);
+  fs.rmSync(fifo, { force: true });
+});

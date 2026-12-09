@@ -27,16 +27,17 @@ const REQUEST_RE = /^ann-(\d{1,9})\.json$/;
 const state = () => (db.labAnnonces ??= { published: [], recent: [] });
 const neutralize = (s) => s.replace(/@(everyone|here)/gi, '@​$1');
 
-/** Lit et valide une demande. Renvoie { ok, request } ou { ok: false, error }. */
-const { O_RDONLY, O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW } = fs.constants;
+const { O_RDONLY, O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
 
 /** Lit et valide une demande. Renvoie { ok, request } ou { ok: false, error }. */
 function readRequest(file, { expectedUid = null } = {}) {
   // Ouverture sans suivre de lien, puis contrôles et lecture sur le même descripteur :
   // le compte du Lab ne peut pas substituer un autre fichier entre le contrôle et la lecture.
+  // O_NONBLOCK : un tube nommé (mkfifo) sans écrivain bloquerait l'ouverture, et tout Kensei avec ;
+  // sans effet sur un fichier ordinaire. Le tube est ensuite refusé par le contrôle isFile().
   let fd;
   try {
-    fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW);
+    fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
   } catch (e) {
     return { ok: false, error: e.code === 'ELOOP' ? 'pas un fichier ordinaire' : `illisible (${e.code})` };
   }
