@@ -67,6 +67,8 @@ module.exports = {
     { key: 'color_shadow', name: '🌑 Ombre', color: 0x2b2b2b },
     // Donné automatiquement pendant 24 h le jour de l'anniversaire
     { key: 'birthday', name: '🎂 Anniversaire', color: 0xff6fa8, hoist: true },
+    // Les 10 premiers membres (hors staff) à accepter le règlement : src/founders.js. Jamais en libre-service.
+    { key: 'founder', name: '🥷 Ronin Fondateur', color: 0xc9a227, hoist: true },
     // Rangs gagnés avec les ryō, Discord + Twitch réunis (seuils dans config/communaute.json → rangs)
     { key: 'rank_shogun', name: '🏯 Shogun', formerNames: ['🏯 Daimyō'], color: 0xcc1414, hoist: true, rank: 'Shogun' },
     { key: 'rank_samurai', name: '⚔️ Samouraï', color: 0x991f1f, hoist: true, rank: 'Samouraï' },
