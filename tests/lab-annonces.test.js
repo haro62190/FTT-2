@@ -81,3 +81,30 @@ test('tick : publie une fois, écrit le résultat, supprime la demande, refuse l
     Object.assign(shared, orig);
   }
 });
+
+test('écriture du résultat : un .tmp ou un résultat piégés par un lien n\'écrasent pas leur cible', async () => {
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
+  const victim = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'victime-')), 'precieux.json');
+  fs.writeFileSync(victim, 'intact');
+  fs.symlinkSync(victim, path.join(dir, 'ann-30.result.json.tmp'));
+  fs.symlinkSync(victim, path.join(dir, 'ann-31.result.json'));
+  put('ann-30.json', '{oups');
+  put('ann-31.json', '{oups');
+  await ann.tick({});
+  assert.equal(fs.readFileSync(victim, 'utf8'), 'intact');
+  for (const n of [30, 31]) {
+    const f = path.join(dir, `ann-${n}.result.json`);
+    assert.equal(fs.lstatSync(f).isFile(), true);
+    assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).ok, false);
+  }
+});
+
+test('un tube nommé (mkfifo) est refusé sans bloquer Kensei', () => {
+  const fifo = path.join(dir, 'ann-40.json');
+  fs.rmSync(fifo, { force: true });
+  require('child_process').execFileSync('mkfifo', ['-m', '600', fifo]);
+  const r = ann.readRequest(fifo, { expectedUid: uid }); // bloquerait indéfiniment sans O_NONBLOCK
+  assert.equal(r.ok, false);
+  assert.match(r.error, /ordinaire/);
+  fs.rmSync(fifo, { force: true });
+});

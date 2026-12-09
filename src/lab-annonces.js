@@ -27,23 +27,32 @@ const REQUEST_RE = /^ann-(\d{1,9})\.json$/;
 const state = () => (db.labAnnonces ??= { published: [], recent: [] });
 const neutralize = (s) => s.replace(/@(everyone|here)/gi, '@​$1');
 
+const { O_RDONLY, O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
+
 /** Lit et valide une demande. Renvoie { ok, request } ou { ok: false, error }. */
 function readRequest(file, { expectedUid = null } = {}) {
-  let st;
+  // Ouverture sans suivre de lien, puis contrôles et lecture sur le même descripteur :
+  // le compte du Lab ne peut pas substituer un autre fichier entre le contrôle et la lecture.
+  // O_NONBLOCK : un tube nommé (mkfifo) sans écrivain bloquerait l'ouverture, et tout Kensei avec ;
+  // sans effet sur un fichier ordinaire. Le tube est ensuite refusé par le contrôle isFile().
+  let fd;
   try {
-    st = fs.lstatSync(file);
+    fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
   } catch (e) {
-    return { ok: false, error: `illisible (${e.code})` };
+    return { ok: false, error: e.code === 'ELOOP' ? 'pas un fichier ordinaire' : `illisible (${e.code})` };
   }
-  if (!st.isFile()) return { ok: false, error: 'pas un fichier ordinaire' };
-  if (st.size > MAX_FILE) return { ok: false, error: 'fichier trop gros' };
-  if (st.mode & 0o022) return { ok: false, error: 'fichier modifiable par d\'autres comptes' };
-  if (expectedUid !== null && st.uid !== expectedUid) return { ok: false, error: 'fichier qui n\'appartient pas au compte du Lab' };
   let data;
   try {
-    data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const st = fs.fstatSync(fd);
+    if (!st.isFile()) return { ok: false, error: 'pas un fichier ordinaire' };
+    if (st.size > MAX_FILE) return { ok: false, error: 'fichier trop gros' };
+    if (st.mode & 0o022) return { ok: false, error: 'fichier modifiable par d\'autres comptes' };
+    if (expectedUid !== null && st.uid !== expectedUid) return { ok: false, error: 'fichier qui n\'appartient pas au compte du Lab' };
+    data = JSON.parse(fs.readFileSync(fd, 'utf8'));
   } catch {
     return { ok: false, error: 'JSON invalide' };
+  } finally {
+    fs.closeSync(fd);
   }
   const id = Number(REQUEST_RE.exec(path.basename(file))?.[1]);
   if (data?.v !== 1 || data.id !== id) return { ok: false, error: 'format inconnu' };
@@ -63,8 +72,18 @@ function allowed(now = Date.now()) {
 
 function writeResult(id, result) {
   const file = path.join(OUTBOX, `ann-${id}.result.json`);
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ id, ...result }), { mode: 0o644 });
-  fs.renameSync(`${file}.tmp`, file);
+  const tmp = `${file}.tmp`;
+  // Le dossier appartient au compte du Lab : un lien placé à l'avance sur le .tmp ne doit pas faire
+  // écrire Kensei ailleurs. On l'efface (rm retire le lien, pas sa cible), puis création exclusive sans
+  // suivre de lien ; rename remplace la cible finale elle-même, même si c'était un lien.
+  fs.rmSync(tmp, { force: true });
+  const fd = fs.openSync(tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o644);
+  try {
+    fs.writeSync(fd, JSON.stringify({ id, ...result }));
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmp, file);
 }
 
 async function publish(guild, { id, title, body, ping }) {
