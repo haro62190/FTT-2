@@ -253,6 +253,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const role = findRole(i.guild, 'member');
       if (!role) return i.reply({ content: '⚠️ Le rôle Membre est introuvable, préviens un modérateur.', flags: MessageFlags.Ephemeral });
       await member.roles.add(role, 'Règlement accepté');
+      await require('./founders').onMemberGranted(member).catch((e) => console.error('Fondateurs :', e.message)); // 🥷 10 premiers
       const rolesChannel = findChannel(i.guild, 'roles');
       const text = `✅ Bienvenue parmi les Ronins ! Tu as maintenant accès au serveur.${rolesChannel ? ` Choisis tes notifications dans ${rolesChannel}.` : ''}`;
       const components = [require('./onboarding').startButton()]; // 🧭 accueil personnalisé

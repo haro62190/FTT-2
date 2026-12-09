@@ -146,3 +146,60 @@ test('carte de rang aux couleurs Kensei et fil d\'événements', async () => {
   assert.equal(feed.recent(3)[0].text, 'événement 69');
   assert.equal(db.feed.length, 60, 'les 60 derniers seulement');
 });
+
+test('Ronins Fondateurs : 10 places, jamais deux fois, annonce unique, retour sans nouvelle place', async () => {
+  const founders = require('../src/founders');
+  db.founders = [];
+  db.foundersAnnounced = false;
+  const founderRole = fakeRole('FOUNDER', { name: '🥷 Ronin Fondateur' });
+  const welcomeRole = { name: '🏮┃bienvenue' };
+  const sent = [];
+  const welcome = { id: 'WELCOME', ...welcomeRole, isTextBased: () => true, send: async (m) => sent.push(m) };
+  const guild = {
+    ownerId: 'OWNER',
+    roles: { cache: C([[founderRole.id, founderRole]]) },
+    channels: { cache: C([[welcome.id, welcome]]) },
+  };
+  const make = (id, roleIds = [], extra = {}) => {
+    const m = fakeMember(id, roleIds, { guild, user: { bot: false }, permissions: { has: () => false }, toString: () => `<@${id}>`, ...extra });
+    return m;
+  };
+  const hasFounder = (m) => m.roles.cache.has('FOUNDER');
+
+  // Le staff ne prend pas de place
+  const mod = make('mod', [], { permissions: { has: () => true } });
+  assert.equal(await founders.onMemberGranted(mod), null);
+  assert.equal(hasFounder(mod), false);
+
+  // 10 premiers membres, dont un qui clique deux fois
+  const members = Array.from({ length: 10 }, (_, k) => make(`m${k + 1}`));
+  for (const m of members) assert.equal(await founders.onMemberGranted(m), 'new');
+  assert.equal(await founders.onMemberGranted(members[0]), 'returning');
+  assert.deepEqual(db.founders, members.map((m) => m.id), 'personne n\'est compté deux fois');
+  assert.ok(members.every(hasFounder));
+
+  const complete = sent.filter((t) => t.startsWith('⚔️ Les 10 Ronins Fondateurs sont au complet'));
+  assert.equal(complete.length, 1);
+  assert.ok(members.every((m) => complete[0].includes(`<@${m.id}>`)));
+  assert.equal(db.foundersAnnounced, true);
+
+  // Le 11e ne reçoit rien, et l'annonce ne repart pas
+  const before = sent.length;
+  const eleventh = make('m11');
+  assert.equal(await founders.onMemberGranted(eleventh), null);
+  assert.equal(hasFounder(eleventh), false);
+  assert.equal(db.founders.length, 10);
+  assert.equal(sent.length, before);
+
+  // Un Fondateur parti puis revenu (sans rôle) retrouve le sien, sans nouvelle place ni annonce
+  const back = make('m3');
+  assert.equal(await founders.onMemberGranted(back), 'returning');
+  assert.equal(hasFounder(back), true);
+  assert.equal(db.founders.length, 10);
+  assert.equal(sent.length, before);
+
+  // Même si la liste se vidait d'une place, l'indicateur empêche une 2e annonce
+  db.founders.pop();
+  await founders.onMemberGranted(make('m12'));
+  assert.equal(sent.filter((t) => t.startsWith('⚔️')).length, 1);
+});
