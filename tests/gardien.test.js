@@ -11,7 +11,8 @@ const THREAD = { name: '🍜┃discussion', isThread: () => true };
 let n = 0;
 const msg = (author, content, { channel = PUBLIC, channelId = 'C1', reply = null, mentions = [], bot = false } = {}) => ({
   id: `m${++n}`,
-  author: { id: author, bot },
+  author: { id: author, bot, username: `user_${author}` },
+  member: { displayName: `Pseudo*${author}` },
   content,
   channel,
   channelId,
@@ -24,7 +25,8 @@ const H = 3600_000;
 test('Gardien : seuls les salons publics des membres sont suivis', () => {
   reset();
   const t = Date.parse('2026-12-10T10:00:00Z');
-  for (const ch of [STAFF, LAB, THREAD]) gardien.onMessage(msg('a', 'Quelqu\'un sait comment faire ?', { channel: ch }), t);
+  const CMDS = { name: '🤖┃commandes', isThread: () => false };
+  for (const ch of [STAFF, LAB, THREAD, CMDS]) gardien.onMessage(msg('a', 'Quelqu\'un sait comment faire ?', { channel: ch }), t);
   gardien.onMessage(msg('bot', 'Question du bot, vraiment ?', { bot: true }), t);
   assert.deepEqual(db.gardien.days, {});
   assert.equal(db.gardien.questions.length, 0);
@@ -76,6 +78,8 @@ test('Gardien : un seul résumé par jour, à partir de 9 h, questions signalée
     assert.match(embed.description, /Qui joue ce soir avec moi/);
     assert.match(embed.description, /discord\.com\/channels\/G\/C1\//);
     assert.deepEqual(sent[0].allowedMentions, { parse: [] });
+    assert.match(embed.description, /— Pseudoa dans/, 'pseudo en texte simple, markdown retiré');
+    assert.doesNotMatch(embed.description, /<@/, 'aucune mention de membre');
     assert.deepEqual(gardien.unanswered(nine + 48 * H), [], 'déjà signalée : pas répétée');
   } finally {
     shared.findChannel = orig;
