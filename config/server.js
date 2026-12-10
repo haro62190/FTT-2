@@ -263,6 +263,7 @@ module.exports = {
     'Utilise les bons salons pour chaque sujet.',
     'Les décisions des modérateurs doivent être respectées. Un souci ? Contacte un modo en privé.',
     'Respecte les conditions d\'utilisation de Discord (https://discord.com/terms) et de Twitch.',
+    '🛡️ Résumé d\'activité : chaque jour, Kensei prépare pour le staff un résumé chiffré des salons publics, avec les questions restées sans réponse, pour que personne ne reste sans aide. Rien ne quitte Discord et les messages supprimés sont oubliés.',
   ],
 
   // Variables : {user} {username} {server} {count} {rules} — modifiables aussi avec /welcome ou le tableau de bord
