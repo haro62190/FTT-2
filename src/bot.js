@@ -294,6 +294,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 logs.register(client, GUILD_ID);
 security.register(client, GUILD_ID);
 community.register(client, GUILD_ID);
+require('./gardien').register(client, GUILD_ID); // 🛡️ résumé quotidien pour le staff
 custom.register(client, GUILD_ID);
 
 /** Kensei est réservé aux Ronins : il quitte tout autre serveur et prévient le staff. */
@@ -370,6 +371,7 @@ client.once(Events.ClientReady, async () => {
   require('./social').start(guild);
   require('./challenges').start(client, guild);
   require('./insights').start(guild);
+  require('./gardien').start(guild);
   giveaway.start(client);
   startTikTokWatcher(guild);
   require('./youtube').start(guild);

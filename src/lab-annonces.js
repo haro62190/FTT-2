@@ -48,7 +48,12 @@ function readRequest(file, { expectedUid = null } = {}) {
     if (st.size > MAX_FILE) return { ok: false, error: 'fichier trop gros' };
     if (st.mode & 0o022) return { ok: false, error: 'fichier modifiable par d\'autres comptes' };
     if (expectedUid !== null && st.uid !== expectedUid) return { ok: false, error: 'fichier qui n\'appartient pas au compte du Lab' };
-    data = JSON.parse(fs.readFileSync(fd, 'utf8'));
+    // Lecture bornée : un fichier agrandi après le fstat ne dépasse pas la limite.
+    const buf = Buffer.alloc(MAX_FILE + 1);
+    let n = 0;
+    for (let r; n < buf.length && (r = fs.readSync(fd, buf, n, buf.length - n, null)) > 0; ) n += r;
+    if (n > MAX_FILE) return { ok: false, error: 'fichier trop gros' };
+    data = JSON.parse(buf.subarray(0, n).toString('utf8'));
   } catch {
     return { ok: false, error: 'JSON invalide' };
   } finally {
