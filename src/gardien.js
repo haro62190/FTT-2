@@ -3,10 +3,12 @@
  *
  * Chaque matin (9 h, heure de Paris), un résumé de la veille part dans 🛡️┃staff :
  *  - nombre de messages par salon public et nombre de membres actifs (des chiffres, pas de noms) ;
- *  - questions restées sans réponse depuis plus de 24 h (lien, auteur, court extrait), pour que le staff y réponde.
+ *  - questions restées sans réponse depuis plus de 24 h (lien, pseudo en texte simple, court extrait), pour que le staff y réponde.
  *
  * Confidentialité : rien ne quitte Discord ni le VPS. Seuls les salons publics des membres sont suivis
- * (jamais tickets, staff, logs, cachot, KENSEI LAB, messages privés). Un message supprimé est oublié.
+ * (jamais tickets, staff, logs, cachot, KENSEI LAB, messages privés, ni 🤖┃commandes). Un message supprimé est oublié.
+ * Le résumé n'affiche aucun identifiant Discord : pseudo en texte, sans mention (l'identifiant reste en base locale,
+ * seulement pour reconnaître une réponse).
  * Les questions sont oubliées après 7 jours, les compteurs après 2 jours.
  *
  * Une « question » : message d'au moins 12 caractères qui contient « ? », hors fil.
@@ -20,6 +22,7 @@ const UNANSWERED_MS = 24 * 3600_000;
 const KEEP_QUESTIONS_MS = 7 * 24 * 3600_000;
 const MAX_QUESTIONS = 500;
 const MAX_LISTED = 10;
+const EXCLUDED_KEYS = new Set(['bot_commands']); // commandes du bot : du bruit, pas de la discussion
 
 const state = () => (db.gardien ??= { days: {}, questions: [], lastReport: null });
 
@@ -33,7 +36,7 @@ function trackedNames() {
   const names = new Set();
   for (const cat of config.categories) {
     for (const ch of cat.channels) {
-      if (ch.type !== 'text' || ch.access !== 'members') continue;
+      if (ch.type !== 'text' || ch.access !== 'members' || EXCLUDED_KEYS.has(ch.key)) continue;
       names.add(ch.name);
       for (const n of ch.formerNames ?? []) names.add(n);
     }
@@ -42,6 +45,12 @@ function trackedNames() {
 }
 let names = null;
 const isTracked = (channel) => !!channel && !channel.isThread?.() && (names ??= trackedNames()).has(channel.name);
+
+/** Pseudo affiché en texte simple (pas de mention ni d'identifiant dans le résumé). */
+const pseudo = (message) =>
+  String(message.member?.displayName ?? message.author?.globalName ?? message.author?.username ?? 'un membre')
+    .replace(/[\\*_~`|>[\]()<@#]/g, '')
+    .slice(0, 32) || 'un membre';
 
 const isQuestion = (content) => typeof content === 'string' && content.trim().length >= 12 && content.includes('?');
 
@@ -61,7 +70,7 @@ function onMessage(message, now = Date.now()) {
   }
 
   if (isQuestion(message.content)) {
-    s.questions.push({ id: message.id, channelId: message.channelId, authorId: message.author.id, at: now, excerpt: message.content.trim().replace(/\s+/g, ' ').slice(0, 120), answered: false, reported: false });
+    s.questions.push({ id: message.id, channelId: message.channelId, authorId: message.author.id, author: pseudo(message), at: now, excerpt: message.content.trim().replace(/\s+/g, ' ').slice(0, 120), answered: false, reported: false });
     if (s.questions.length > MAX_QUESTIONS) s.questions.splice(0, s.questions.length - MAX_QUESTIONS);
   }
   // Pas de save() à chaque message : la sauvegarde groupée de store.js s'en charge
@@ -90,7 +99,7 @@ function buildReport(guildId, day, now = Date.now()) {
   const listed = open.slice(0, MAX_LISTED).map((q) => {
     const hours = Math.floor((now - q.at) / 3600_000);
     const excerpt = q.excerpt.replace(/[[\]]/g, '');
-    return `• [${excerpt}](https://discord.com/channels/${guildId}/${q.channelId}/${q.id}) — <@${q.authorId}> dans <#${q.channelId}>, il y a ${hours} h`;
+    return `• [${excerpt}](https://discord.com/channels/${guildId}/${q.channelId}/${q.id}) — ${q.author ?? 'un membre'} dans <#${q.channelId}>, il y a ${hours} h`;
   });
   const lines = [
     `**${total}** message${total > 1 ? 's' : ''} de **${stats.authors.length}** membre${stats.authors.length > 1 ? 's' : ''} actif${stats.authors.length > 1 ? 's' : ''}.`,
