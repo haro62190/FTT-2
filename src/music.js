@@ -43,7 +43,9 @@ function formatDuration(sec) {
 const BLOCK_MS = 6 * 3600_000;
 let ytBlockedAt = 0;
 /** « Sign in to confirm you're not a bot », etc. : YouTube refuse ce serveur. */
-const isBotBlock = (text) => /sign in to confirm|not a bot|confirm you.?re not|--cookies/i.test(String(text ?? ''));
+// Depuis fin 2026, le blocage prend aussi la forme d'un 403 ou d'une vidéo réduite à ses miniatures.
+const isBotBlock = (text) =>
+  /sign in to confirm|not a bot|confirm you.?re not|--cookies|http error 403|forbidden|only images are available|requested format is not available/i.test(String(text ?? ''));
 const ytBlocked = () => !cookieArgs().length && Date.now() - ytBlockedAt < BLOCK_MS;
 const isYouTube = (url) => /(^|\.)youtu(\.be|be\.com)/i.test((() => {
   try {
@@ -64,7 +66,15 @@ async function resolveTracks(query, source, requestedBy) {
   // YouTube bloque le serveur depuis peu : une recherche par titre passe directement par SoundCloud
   if (!source && ytBlocked()) source = 'soundcloud';
   const target = isUrl(query) ? query : `${source === 'soundcloud' ? 'scsearch1' : 'ytsearch1'}:${query}`;
-  const info = await ytdlpJson(['-J', '--flat-playlist', '--no-warnings', '--playlist-end', String(MAX_PLAYLIST), target]);
+  let info;
+  try {
+    info = await ytdlpJson(['-J', '--flat-playlist', '--no-warnings', '--playlist-end', String(MAX_PLAYLIST), target]);
+  } catch (err) {
+    // Recherche par titre refusée par YouTube : on retient le blocage et on cherche sur SoundCloud
+    if (isUrl(query) || source || !isBotBlock(err.message)) throw err;
+    ytBlockedAt = Date.now();
+    return resolveTracks(query, 'soundcloud', requestedBy);
+  }
   const entries = info._type === 'playlist' ? info.entries ?? [] : [info];
   return entries
     .filter((e) => e && (e.url || e.webpage_url))
