@@ -140,6 +140,9 @@ test('musique : blocage YouTube reconnu, titre nettoyé, bascule SoundCloud tent
   const music = require('../src/music');
   assert.ok(music.isBotBlock("ERROR: [youtube] 5EpyN: Sign in to confirm you're not a bot. Use --cookies-from-browser"));
   assert.ok(!music.isBotBlock('ERROR: Video unavailable'));
+  // nouvelles formes du blocage (VPS refusé par YouTube)
+  assert.ok(music.isBotBlock('ERROR: query "lofi" page 1: Unable to download API page: HTTP Error 403: Forbidden'));
+  assert.ok(music.isBotBlock('ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats'));
   assert.ok(music.isYouTube('https://www.youtube.com/watch?v=x') && music.isYouTube('https://youtu.be/x'));
   assert.ok(!music.isYouTube('https://soundcloud.com/a/b'));
   assert.equal(music.cleanTitle('The Weeknd, Playboi Carti - Timeless (Official Video) [4K]'), 'The Weeknd, Playboi Carti - Timeless');
