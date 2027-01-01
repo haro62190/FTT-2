@@ -9,6 +9,7 @@ import { bus } from '../bus.mts';
 import { rankOf } from '../community.mts';
 import { balance, discordOwner } from '../economy-core.mts';
 import shared from '../shared.js';
+import roleSafety from '../role-safety.js';
 import * as tdb from './db.mts';
 
 type Role = { id: string; name: string; editable: boolean };
@@ -24,8 +25,8 @@ async function memberOf(guild: GuildLike, id: string): Promise<Member | null> {
 }
 
 /** Ajoute / retire un rôle seulement s'il le faut et si le bot en a le droit */
-async function setRole(m: Member, r: Role | null, want: boolean, reason: string): Promise<boolean> {
-  if (!r || !r.editable) return false;
+async function setRole(guild: GuildLike, m: Member, r: Role | null, want: boolean, reason: string): Promise<boolean> {
+  if (!r || !roleSafety.safeAutomaticRole(r, guild)) return false;
   const has = m.roles.cache.has(r.id);
   if (want && !has) await m.roles.add(r, reason);
   else if (!want && has) await m.roles.remove(r, reason);
@@ -38,7 +39,7 @@ export async function syncRank(guild: GuildLike, discordId: string): Promise<str
   const m = await memberOf(guild, discordId);
   if (!m || m.user?.bot) return null;
   const rank = rankOf(balance(discordOwner(discordId)));
-  for (const def of RANK_DEFS()) await setRole(m, role(guild, def.key), def.rank === rank.nom, `Rang : ${rank.nom}`).catch(() => {});
+  for (const def of RANK_DEFS()) await setRole(guild, m, role(guild, def.key), def.rank === rank.nom, `Rang : ${rank.nom}`).catch(() => {});
   return rank.nom;
 }
 
@@ -50,8 +51,8 @@ export async function syncTwitchRoles(guild: GuildLike, discordId: string): Prom
   const v = link ? tdb.viewer(link.twitch_login) : null;
   const follower = !!v?.follower;
   const sub = !!v?.sub_tier;
-  await setRole(m, role(guild, 'twitch_follower'), follower, follower ? 'Follower Twitch' : 'Plus follower Twitch').catch(() => {});
-  await setRole(m, role(guild, 'sub'), sub, sub ? 'Abonné Twitch' : 'Plus abonné Twitch').catch(() => {});
+  await setRole(guild, m, role(guild, 'twitch_follower'), follower, follower ? 'Follower Twitch' : 'Plus follower Twitch').catch(() => {});
+  await setRole(guild, m, role(guild, 'sub'), sub, sub ? 'Abonné Twitch' : 'Plus abonné Twitch').catch(() => {});
   return { follower, sub };
 }
 

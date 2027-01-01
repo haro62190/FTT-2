@@ -1,3 +1,4 @@
+require('./network-guard.cjs');
 // Chaque fichier de test utilise sa propre base SQLite temporaire
 const fs = require('fs');
 const os = require('os');

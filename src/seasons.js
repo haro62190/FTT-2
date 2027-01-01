@@ -70,7 +70,7 @@ async function closeWeek(guild) {
     require('./memberstats').bump(best[0].userId, 'ryoEarned', reward);
     require('./memberstats').bump(best[0].userId, 'pillarWins');
     const winner = await guild.members.fetch(best[0].userId).catch(() => null);
-    if (winner && role?.editable) await winner.roles.add(role, 'Pilier de la semaine').catch(() => {});
+    if (winner && require('./role-safety').safeAutomaticRole(role, guild)) await winner.roles.add(role, 'Pilier de la semaine').catch(() => {});
     require('./feed').push('🔥', `${winner?.displayName ?? 'Un ronin'} est le Pilier de la semaine`);
     const medals = ['🥇', '🥈', '🥉'];
     const channel = findChannel(guild, 'announcements') ?? findChannel(guild, 'general');
@@ -106,7 +106,7 @@ async function close(guild) {
 
   // Rôle de champion : retiré à l'ancien, donné au nouveau
   const role = findRole(guild, 'champion');
-  if (role?.editable) {
+  if (require('./role-safety').safeAutomaticRole(role, guild)) {
     for (const m of role.members.values()) await m.roles.remove(role, 'Fin de saison').catch(() => {});
     const winner = podium[0] && (await guild.members.fetch(podium[0].userId).catch(() => null));
     if (winner) await winner.roles.add(role, `Champion de ${monthName(s.month)}`).catch(() => {});

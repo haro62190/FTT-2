@@ -27,11 +27,7 @@ const cleanName = (n) => {
 };
 
 /** Un rôle peut-il être distribué en libre-service ? (jamais de rôle avec des permissions dangereuses) */
-function safeRole(role) {
-  if (!role || role.managed || role.id === role.guild.id || !role.editable) return false;
-  const danger = [P.Administrator, P.ManageGuild, P.ManageRoles, P.ManageChannels, P.BanMembers, P.KickMembers, P.ModerateMembers, P.ManageMessages, P.MentionEveryone, P.ManageWebhooks];
-  return !danger.some((p) => role.permissions.has(p));
-}
+const safeRole = require('./role-safety').safeAutomaticRole;
 
 // ───────────────────────── Commandes personnalisées ─────────────────────────
 

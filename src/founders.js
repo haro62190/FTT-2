@@ -21,7 +21,7 @@ async function onMemberGranted(member) {
   const role = findRole(member.guild, 'founder');
 
   if (db.founders.includes(member.id)) {
-    if (role && !member.roles.cache.has(role.id)) await member.roles.add(role, 'Ronin Fondateur de retour').catch((e) => console.error('Fondateur :', e.message));
+    if (require('./role-safety').safeAutomaticRole(role, member.guild) && !member.roles.cache.has(role.id)) await member.roles.add(role, 'Ronin Fondateur de retour').catch((e) => console.error('Fondateur :', e.message));
     return 'returning';
   }
   if (member.user?.bot || isStaff(member) || db.founders.length >= MAX_FOUNDERS) return null;
@@ -33,7 +33,7 @@ async function onMemberGranted(member) {
   if (complete) db.foundersAnnounced = true;
   save();
 
-  if (role) await member.roles.add(role, `Ronin Fondateur n°${rank}`).catch((e) => console.error('Fondateur :', e.message));
+  if (require('./role-safety').safeAutomaticRole(role, member.guild)) await member.roles.add(role, `Ronin Fondateur n°${rank}`).catch((e) => console.error('Fondateur :', e.message));
   else console.warn('Rôle 🥷 Ronin Fondateur introuvable (lance la mise à jour du serveur) : place enregistrée quand même.');
 
   const welcome = channelFor(member.guild, 'welcome');

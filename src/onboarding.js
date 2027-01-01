@@ -97,7 +97,7 @@ async function apply(member, c) {
   if (c.games.length) wanted.add('gamer');
   for (const key of wanted) {
     const role = findRole(member.guild, key);
-    if (role && role.editable && !member.roles.cache.has(role.id)) {
+    if (require('./role-safety').safeAutomaticRole(role, member.guild) && !member.roles.cache.has(role.id)) {
       await member.roles.add(role, 'Accueil personnalisé').then(() => added.push(role.name)).catch(() => {});
     }
   }

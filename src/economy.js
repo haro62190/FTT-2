@@ -83,7 +83,7 @@ async function buy(i, item) {
   const w = wallet(i.user.id);
   const role = findRole(i.guild, item.role);
   if (!role) return i.reply(ephemeral('⚠️ Ce rôle n\'existe pas encore : un admin doit lancer `/setup`.'));
-  if (!role.editable) return i.reply(ephemeral('⚠️ Le rôle du bot doit être au-dessus de ce rôle.'));
+  if (!require('./role-safety').safeAutomaticRole(role, i.guild)) return i.reply(ephemeral('⚠️ Ce rôle ne peut pas être distribué automatiquement.'));
   const owned = w.owned.includes(item.key);
   if (!owned || item.days) {
     if (w.bal < item.price) return i.reply(ephemeral(`💸 Il te manque ${fmt(item.price - w.bal)} pour **${item.name}**.`));

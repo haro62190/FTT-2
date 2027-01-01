@@ -14,33 +14,39 @@ const listeners = new Set();
 /** Être prévenu de chaque erreur / avertissement (utilisé par 🛡️ Kensei Guardian). */
 const onLog = (fn) => listeners.add(fn);
 
-function write(level, args) {
+function write(level, message) {
   if (!file) return;
   try {
     if (fs.existsSync(file) && fs.statSync(file).size > MAX) {
       for (let n = 2; n >= 1; n--) if (fs.existsSync(`${file}.${n}`)) fs.renameSync(`${file}.${n}`, `${file}.${n + 1}`);
       fs.renameSync(file, `${file}.1`);
     }
-    const line = `[${new Date().toISOString()}] ${level} ${redact(util.format(...args))}\n`;
+    const line = `[${new Date().toISOString()}] ${level} ${message}\n`;
     fs.appendFileSync(file, line);
   } catch {}
 }
 
+const wrapped = new WeakSet();
 function install() {
   const dir = path.join(require('./store').DIR, 'logs');
   fs.mkdirSync(dir, { recursive: true });
   file = path.join(dir, 'erreurs.log');
-  for (const [name, level] of [['error', 'ERREUR'], ['warn', 'ATTENTION']]) {
+  for (const [name, level] of [['error', 'ERREUR'], ['warn', 'ATTENTION'], ['log', null], ['info', null], ['debug', null]]) {
+    if (wrapped.has(console[name])) continue;
     const original = console[name].bind(console);
     console[name] = (...args) => {
-      original(...args.map((a) => (typeof a === 'string' ? redact(a) : a)));
-      write(level, args);
+      // Format d'abord les Error, objets et interpolations, puis masque le texte complet.
+      // Ne jamais transmettre un objet brut à la console (journal systemd).
+      let message;
+      try { message = redact(util.format(...args)); } catch { message = '[message illisible]'; }
+      original(message);
+      if (!level) return;
+      write(level, message);
       for (const fn of listeners) {
-        try {
-          fn(level, redact(util.format(...args)));
-        } catch {}
+        try { fn(level, message); } catch {}
       }
     };
+    wrapped.add(console[name]);
   }
   checkEnvFile();
 }

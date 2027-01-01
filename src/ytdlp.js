@@ -31,12 +31,18 @@ const YTDLP = findBinary('yt-dlp', process.env.YTDLP_PATH);
 const COOKIES = process.env.YTDLP_COOKIES; // fichier cookies.txt, utile si YouTube bloque le VPS
 const cookieArgs = () => (COOKIES ? ['--cookies', COOKIES] : []);
 
+/** Les processus média n'héritent pas des secrets du bot. */
+function mediaEnvironment() {
+  const allowed = new Set(['PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'WINDIR', 'TMP', 'TEMP', 'TMPDIR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'APPDATA', 'LOCALAPPDATA', 'XDG_CACHE_HOME']);
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => allowed.has(key.toUpperCase())));
+}
+
 function ytdlpJson(args, { cookies = true } = {}) {
   return new Promise((resolve, reject) => {
-    execFile(YTDLP, [...args, ...(cookies ? cookieArgs() : [])], { maxBuffer: 50 * 1024 * 1024, timeout: 60_000 }, (err, stdout, stderr) => {
+    execFile(YTDLP, ['--ignore-config', ...(cookies ? cookieArgs() : []), ...args], { env: mediaEnvironment(), maxBuffer: 8 * 1024 * 1024, timeout: 60_000 }, (err, stdout, stderr) => {
       if (err) {
         if (err.code === 'ENOENT') return reject(new Error('yt-dlp n\'est pas installé sur la machine du bot.'));
-        return reject(new Error((stderr || err.message).split('\n').find((l) => l.includes('ERROR')) || 'Lecture impossible.'));
+        return reject(new Error(require('./redact').redact((stderr || err.message).split('\n').find((l) => l.includes('ERROR')) || 'Lecture impossible.').slice(0, 300)));
       }
       try {
         resolve(JSON.parse(stdout));
@@ -47,4 +53,4 @@ function ytdlpJson(args, { cookies = true } = {}) {
   });
 }
 
-module.exports = { YTDLP, cookieArgs, ytdlpJson, findBinary };
+module.exports = { YTDLP, cookieArgs, ytdlpJson, findBinary, mediaEnvironment };

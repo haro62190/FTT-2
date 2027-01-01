@@ -102,7 +102,7 @@ async function applyRewards(member, level) {
   const bonuses = settings.get('levels.gradeBonus') ?? {};
   const granted = [];
   for (const { level: need, role, key } of rewardList(member.guild)) {
-    if (level >= need && !member.roles.cache.has(role.id) && role.editable) {
+    if (level >= need && !member.roles.cache.has(role.id) && require('./role-safety').safeAutomaticRole(role, member.guild)) {
       const ok = await member.roles.add(role, `Récompense niveau ${need}`).then(() => true).catch(() => false);
       if (!ok) continue;
       role.bonus = 0;

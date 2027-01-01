@@ -251,7 +251,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     // Donne le rôle ⚔️ Ronin (après le test anti-bot s'il est activé)
     const grantMember = async (i) => {
       const role = findRole(i.guild, 'member');
-      if (!role) return i.reply({ content: '⚠️ Le rôle Membre est introuvable, préviens un modérateur.', flags: MessageFlags.Ephemeral });
+      if (require('./quarantine').isQuarantined(member.id) || !require('./role-safety').safeAutomaticRole(role, i.guild)) return i.reply({ content: '⚠️ Le rôle Membre ne peut pas être distribué, préviens un modérateur.', flags: MessageFlags.Ephemeral });
       await member.roles.add(role, 'Règlement accepté');
       await require('./founders').onMemberGranted(member).catch((e) => console.error('Fondateurs :', e.message)); // 🥷 10 premiers
       const rolesChannel = findChannel(i.guild, 'roles');
@@ -275,7 +275,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const key = interaction.customId.slice(ROLE_BUTTON_PREFIX.length);
       const def = roleDef(key);
       const role = findRole(interaction.guild, key);
-      if (!def?.selfAssign || !role) return reply('⚠️ Ce rôle n\'est plus disponible.');
+      if (!def?.selfAssign || !require('./role-safety').safeAutomaticRole(role, interaction.guild) || require('./quarantine').isQuarantined(member.id)) return reply('⚠️ Ce rôle n\'est plus disponible.');
       if (member.roles.cache.has(role.id)) {
         await member.roles.remove(role, 'Rôle retiré en libre-service');
         return reply(`➖ Rôle **${role.name}** retiré.`);

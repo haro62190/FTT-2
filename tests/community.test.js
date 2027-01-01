@@ -2,10 +2,10 @@ require('./setup');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db } = require('../src/store');
-const { Collection } = require('discord.js');
+const { Collection, PermissionsBitField } = require('discord.js');
 const C = (entries) => new Collection(entries);
 
-const fakeRole = (id, extra = {}) => ({ id, name: id, editable: true, members: new Map(), ...extra });
+const fakeRole = (id, extra = {}) => ({ id, name: id, editable: true, permissions: new PermissionsBitField(0n), members: new Map(), ...extra });
 function fakeMember(id, roleIds = [], extra = {}) {
   const has = new Set(roleIds);
   const member = {

@@ -56,7 +56,7 @@ async function closeMonth(guild, label) {
   if (winner) {
     require('./economy').add(winner.userId, reward);
     const member = await guild.members.fetch(winner.userId).catch(() => null);
-    if (member && role?.editable) await member.roles.add(role, `Membre du mois de ${label}`).catch(() => {});
+    if (member && require('./role-safety').safeAutomaticRole(role, guild)) await member.roles.add(role, `Membre du mois de ${label}`).catch(() => {});
     const channel = findChannel(guild, 'announcements') ?? findChannel(guild, 'general');
     const medals = ['🥇', '🥈', '🥉'];
     await channel
