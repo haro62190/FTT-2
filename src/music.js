@@ -3,7 +3,7 @@
  * Pré-requis sur la machine : ffmpeg et yt-dlp (voir README).
  */
 const { spawn } = require('child_process');
-const { YTDLP, cookieArgs, ytdlpJson } = require('./ytdlp');
+const { YTDLP, cookieArgs, ytdlpJson, mediaEnvironment } = require('./ytdlp');
 const {
   AudioPlayerStatus,
   NoSubscriberBehavior,
@@ -19,6 +19,9 @@ const { BRAND_COLOR, findRole } = require('./shared');
 
 const FFMPEG = require('./ytdlp').findBinary('ffmpeg', process.env.FFMPEG_PATH); // ytdlp.js complète le PATH
 const MAX_PLAYLIST = 50;
+const MAX_QUEUE = 100;
+const MEDIA_HOSTS = ['youtube.com', 'youtu.be', 'soundcloud.com', 'bandcamp.com'];
+let activeResolves = 0;
 const IDLE_LEAVE_MS = 2 * 60_000;
 
 /** guildId -> file d'attente */
@@ -26,6 +29,15 @@ const queues = new Map();
 
 const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const isUrl = (s) => /^https?:\/\//i.test(s);
+function mediaUrl(value, domains = MEDIA_HOSTS) {
+  try {
+    const u = new URL(value);
+    if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password || u.port) return null;
+    if (!domains.some((domain) => u.hostname === domain || u.hostname.endsWith(`.${domain}`))) return null;
+    u.protocol = 'https:';
+    return u.href;
+  } catch { return null; }
+}
 
 function formatDuration(sec) {
   if (!sec && sec !== 0) return 'live';
@@ -45,13 +57,7 @@ let ytBlockedAt = 0;
 /** « Sign in to confirm you're not a bot », etc. : YouTube refuse ce serveur. */
 const isBotBlock = (text) => /sign in to confirm|not a bot|confirm you.?re not|--cookies/i.test(String(text ?? ''));
 const ytBlocked = () => !cookieArgs().length && Date.now() - ytBlockedAt < BLOCK_MS;
-const isYouTube = (url) => /(^|\.)youtu(\.be|be\.com)/i.test((() => {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-})());
+const isYouTube = (url) => !!mediaUrl(url, ['youtube.com', 'youtu.be']);
 /** « Artiste - Titre (Official Video) [4K] » → « Artiste - Titre » pour chercher ailleurs. */
 const cleanTitle = (t) =>
   String(t ?? '')
@@ -63,14 +69,21 @@ const cleanTitle = (t) =>
 async function resolveTracks(query, source, requestedBy) {
   // YouTube bloque le serveur depuis peu : une recherche par titre passe directement par SoundCloud
   if (!source && ytBlocked()) source = 'soundcloud';
-  const target = isUrl(query) ? query : `${source === 'soundcloud' ? 'scsearch1' : 'ytsearch1'}:${query}`;
-  const info = await ytdlpJson(['-J', '--flat-playlist', '--no-warnings', '--playlist-end', String(MAX_PLAYLIST), target]);
+  query = String(query ?? '').trim();
+  if (!query || query.length > 300) throw new Error('Recherche invalide ou trop longue.');
+  const target = isUrl(query) ? mediaUrl(query) : `${source === 'soundcloud' ? 'scsearch1' : 'ytsearch1'}:${query}`;
+  if (!target) throw new Error('Liens autorisés : YouTube, SoundCloud et Bandcamp.');
+  if (activeResolves >= 2) throw new Error('Trop de recherches en cours, réessaie dans un instant.');
+  let info;
+  activeResolves++;
+  try { info = await ytdlpJson(['--ies', 'default,-generic', '-J', '--flat-playlist', '--no-warnings', '--playlist-end', String(MAX_PLAYLIST), '--', target], { cookies: !isUrl(query) ? source !== 'soundcloud' : isYouTube(target) }); }
+  finally { activeResolves--; }
   const entries = info._type === 'playlist' ? info.entries ?? [] : [info];
-  return entries
-    .filter((e) => e && (e.url || e.webpage_url))
+  return entries.slice(0, MAX_PLAYLIST)
+    .filter((e) => e && mediaUrl(e.webpage_url ?? e.url))
     .map((e) => ({
       title: e.title ?? 'Sans titre',
-      url: e.webpage_url ?? e.url,
+      url: mediaUrl(e.webpage_url ?? e.url),
       duration: e.duration ?? null,
       thumbnail: e.thumbnail ?? e.thumbnails?.at(-1)?.url ?? null,
       requestedBy,
@@ -95,19 +108,22 @@ function audioFilters(vol = volumePct(), normalize = normalizeOn()) {
 
 /** yt-dlp (meilleur flux audio) -> ffmpeg (Opus/Ogg) -> Discord. `seek` : reprendre à cette seconde. */
 function createStream(track, onFail = () => {}, { seek = 0 } = {}) {
-  const ytdlp = spawn(YTDLP, ['-f', 'bestaudio/best', '-o', '-', '-q', '--no-warnings', '--no-playlist', ...cookieArgs(), track.url], {
-    stdio: ['ignore', 'pipe', 'pipe'],
+  const safeUrl = mediaUrl(track.url);
+  if (!safeUrl) throw new Error('Source audio non autorisée.');
+  const ytdlp = spawn(YTDLP, ['--ignore-config', '--ies', 'default,-generic', '-f', 'bestaudio/best', '-o', '-', '-q', '--no-warnings', '--no-playlist', ...(isYouTube(safeUrl) ? cookieArgs() : []), '--', safeUrl], {
+    env: mediaEnvironment(), stdio: ['ignore', 'pipe', 'pipe'],
   });
   const ffmpeg = spawn(
     FFMPEG,
-    ['-loglevel', 'error', '-i', 'pipe:0', ...(seek > 0 ? ['-ss', String(Math.floor(seek))] : []), '-vn', '-af', audioFilters(), '-c:a', 'libopus', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-f', 'ogg', 'pipe:1'],
-    { stdio: ['pipe', 'pipe', 'pipe'] },
+    ['-loglevel', 'error', '-protocol_whitelist', 'pipe', '-i', 'pipe:0', ...(seek > 0 ? ['-ss', String(Math.floor(seek))] : []), '-vn', '-af', audioFilters(), '-c:a', 'libopus', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-f', 'ogg', 'pipe:1'],
+    { env: mediaEnvironment(), stdio: ['pipe', 'pipe', 'pipe'] },
   );
   ytdlp.stdout.pipe(ffmpeg.stdin);
   ffmpeg.stdin.on('error', () => {}); // ffmpeg fermé avant la fin (skip)
   let stderr = '';
-  ytdlp.stderr.on('data', (d) => (stderr += d));
-  ffmpeg.stderr.on('data', (d) => (stderr += d));
+  const appendError = (d) => { stderr = require('./redact').redact((stderr + d).slice(-8192)); };
+  ytdlp.stderr.on('data', appendError);
+  ffmpeg.stderr.on('data', appendError);
   ytdlp.on('error', () => {});
   ytdlp.on('close', (code) => {
     // code === null : processus tué volontairement (skip / stop)
@@ -343,6 +359,9 @@ const commands = [
         }
       }
       q.textChannel = i.channel;
+      const remaining = MAX_QUEUE - q.tracks.length;
+      if (remaining <= 0) return i.editReply('❌ File d’attente pleine.');
+      tracks = tracks.slice(0, remaining);
       const startsNow = !q.current;
       q.add(tracks);
 
@@ -449,4 +468,4 @@ function onVoiceStateUpdate(oldState) {
   }
 }
 
-module.exports = { commands, onVoiceStateUpdate, formatDuration, createStream, queues, isBotBlock, isYouTube, cleanTitle, GuildQueue, audioFilters, volumePct };
+module.exports = { mediaUrl, commands, onVoiceStateUpdate, formatDuration, createStream, queues, isBotBlock, isYouTube, cleanTitle, GuildQueue, audioFilters, volumePct };

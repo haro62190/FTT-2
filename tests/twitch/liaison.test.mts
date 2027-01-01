@@ -1,6 +1,7 @@
 import '../setup.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PermissionsBitField } from 'discord.js';
 import economy from '../../src/economy.js';
 import shared from '../../src/shared.js';
 import { bus } from '../../src/bus.mts';
@@ -11,7 +12,7 @@ import * as roles from '../../src/twitch/roles.mts';
 
 /** Faux serveur Discord : rôles du config, certains non modifiables (au-dessus du bot) */
 function fakeGuild(locked: string[] = []) {
-  const all = (shared.config.roles as { key: string; name: string }[]).map((d, n) => ({ id: `r${n}`, name: d.name, editable: !locked.includes(d.key) }));
+  const all = (shared.config.roles as { key: string; name: string }[]).map((d, n) => ({ id: `r${n}`, name: d.name, editable: !locked.includes(d.key), permissions: new PermissionsBitField(0n) }));
   const members = new Map<string, ReturnType<typeof member>>();
   function member(id: string) {
     const set = new Set<string>();

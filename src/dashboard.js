@@ -29,6 +29,8 @@ const COOKIE = (process.env.DASHBOARD_URL || '').startsWith('https://') ? '__Hos
 const TRUST_PROXY = process.env.DASHBOARD_TRUST_PROXY === '1'; // derrière Caddy / nginx : lire X-Forwarded-For
 
 // Limitation des requêtes par adresse IP (anti force brute / abus)
+const MAX_IP_BUCKETS = 8192;
+const MAX_SESSIONS = 512;
 const hits = new Map(); // `${ip}:${kind}` -> { n, reset }
 const LIMITS = { login: [15, 10 * 60_000], post: [60, 60_000], get: [300, 60_000] };
 function limited(ip, kind) {
@@ -37,6 +39,10 @@ function limited(ip, kind) {
   const now = Date.now();
   const h = hits.get(key);
   if (!h || h.reset < now) {
+    if (!h && hits.size >= MAX_IP_BUCKETS) {
+      for (const [k, item] of hits) if (item.reset <= now) hits.delete(k);
+      if (hits.size >= MAX_IP_BUCKETS) return true;
+    }
     hits.set(key, { n: 1, reset: now + windowMs });
     return false;
   }
@@ -81,6 +87,7 @@ function sessionCookie(req) {
 function send(res, status, body, headers = {}, nonce = null) {
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
     'X-Frame-Options': 'DENY',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
@@ -95,18 +102,42 @@ function send(res, status, body, headers = {}, nonce = null) {
 }
 const redirect = (res, to, headers = {}) => send(res, 302, '', { Location: to, ...headers });
 
+class RequestError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
 function readBody(req, max = 200_000) {
   return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', (c) => {
-      data += c;
-      if (data.length > max) {
-        reject(new Error('Requête trop grande'));
-        req.destroy();
-      }
+    const declared = req.headers['content-length'];
+    let size = 0;
+    let failed = false;
+    const chunks = [];
+    const fail = (status, message) => {
+      if (failed) return;
+      failed = true;
+      chunks.length = 0;
+      reject(new RequestError(status, message));
+    };
+    req.on('aborted', () => fail(400, 'Requête interrompue'));
+    req.on('error', () => fail(400, 'Requête illisible'));
+    if (declared != null && (!/^\d+$/.test(declared) || Number(declared) > max)) fail(413, 'Requête trop grande');
+    req.on('data', (chunk) => {
+      if (failed) return;
+      size += chunk.length;
+      if (size > max) return fail(413, 'Requête trop grande');
+      chunks.push(chunk);
     });
-    req.on('end', () => resolve(new URLSearchParams(data)));
+    req.on('end', () => {
+      if (!failed) resolve(new URLSearchParams(Buffer.concat(chunks).toString('utf8')));
+    });
   });
+}
+
+function validPostHeaders(req) {
+  const contentType = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+  if (contentType !== 'application/x-www-form-urlencoded') return false;
+  // CSRF reste obligatoire, même lorsque le navigateur n'envoie pas Origin.
+  const origin = req.headers.origin;
+  return origin == null || origin === new URL(BASE).origin;
 }
 
 // ───────────────────────── Mise en page ─────────────────────────
@@ -453,7 +484,7 @@ const pages = {
     const l = settings.get('levels');
     const rewards = levels.rewardList(guild);
     const roles = guild.roles.cache
-      .filter((r) => r.id !== guild.id && !r.managed && r.editable && !r.permissions.has(P.Administrator) && !r.permissions.has(P.ManageGuild))
+      .filter((r) => require('./role-safety').safeAutomaticRole(r, guild))
       .sort((a, b) => b.position - a.position);
     const custom = settings.get('levels.rewards') ?? {};
     const top = levels.leaderboard().slice(0, 25);
@@ -488,7 +519,7 @@ const pages = {
     if (action === 'remove') delete rewards[lvl];
     if (action === 'add') {
       const role = guild.roles.cache.get(body.get('role'));
-      if (!role || role.managed || !role.editable || role.permissions.has(P.Administrator) || role.permissions.has(P.ManageGuild)) return '❌ Rôle non autorisé.';
+      if (!require('./role-safety').safeAutomaticRole(role, guild)) return '❌ Rôle non autorisé.';
       rewards[lvl] = role.id;
     }
     settings.set('levels.rewards', rewards);
@@ -662,6 +693,7 @@ Object.assign(pages, require('./dashboard-twitchchat')({ esc, csrf }));
 async function exchangeCode(code, clientId) {
   const res = await fetch('https://discord.com/api/oauth2/token', {
     method: 'POST',
+    signal: AbortSignal.timeout(10_000),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: clientId,
@@ -673,7 +705,8 @@ async function exchangeCode(code, clientId) {
   });
   if (!res.ok) throw new Error(`OAuth ${res.status}`);
   const { access_token } = await res.json();
-  const me = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: `Bearer ${access_token}` } });
+  require('./redact').addSecret(access_token);
+  const me = await fetch('https://discord.com/api/users/@me', { signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${access_token}` } });
   if (!me.ok) throw new Error(`users/@me ${me.status}`);
   return me.json();
 }
@@ -690,7 +723,9 @@ function start(client, guildId) {
 
   const server = http.createServer(async (req, res) => {
     try {
+      if (!['GET', 'POST'].includes(req.method)) return send(res, 405, 'Méthode refusée', { Allow: 'GET, POST' });
       const url = new URL(req.url, BASE);
+      if (!req.url.startsWith('/') || req.url.startsWith('//') || url.origin !== new URL(BASE).origin) return send(res, 400, 'Adresse invalide');
       const sid = sessionCookie(req);
       let sess = sid && sessions.get(sid);
       // Limites par IP
@@ -740,7 +775,7 @@ function start(client, guildId) {
         return vitrine.serve(res, guild, req.headers.host);
       }
       if (url.pathname === '/vitrine' && req.method === 'GET') return vitrine.serve(res, guild, req.headers.host);
-      if (url.pathname === '/login') {
+      if (url.pathname === '/login' && req.method === 'GET') {
         const state = rand();
         if (oauthStates.size > 2000) oauthStates.clear(); // protection contre le remplissage
         oauthStates.set(state, Date.now() + 600_000);
@@ -748,16 +783,22 @@ function start(client, guildId) {
         // L'état est aussi gardé dans un cookie : la connexion doit se terminer dans le navigateur qui l'a commencée
         return redirect(res, `https://discord.com/oauth2/authorize?${q}`, { 'Set-Cookie': `${STATE_COOKIE}=${state}; HttpOnly; SameSite=Lax; Path=/callback; Max-Age=600${SECURE ? '; Secure' : ''}` });
       }
-      if (url.pathname === '/callback') {
+      if (url.pathname === '/callback' && req.method === 'GET') {
         const state = url.searchParams.get('state');
         if (!state || !(oauthStates.get(state) > Date.now()) || !sameToken(state, readCookie(req, STATE_COOKIE)) || !url.searchParams.get('code')) {
           return send(res, 400, page(null, '', 'Lien expiré', '<a class="btn" href="/login">Réessayer</a>'));
         }
         oauthStates.delete(state);
         const user = await exchangeCode(url.searchParams.get('code'), clientId);
-        const member = await guild?.members.fetch(user.id).catch(() => null);
+        const member = await guild?.members.fetch({ user: user.id, force: true }).catch(() => null);
         const allowed = isAdmin(guild, member);
         if (!allowed) return send(res, 403, page(null, '', 'Accès refusé', '<p>Seuls les administrateurs du serveur peuvent utiliser le tableau de bord.</p>'));
+        if (sid) sessions.delete(sid); // renouvellement de session
+        if (sessions.size >= MAX_SESSIONS) {
+          const now = Date.now();
+          for (const [key, s] of sessions) if (s.expires <= now || now - s.lastSeen > IDLE_MS) sessions.delete(key);
+          if (sessions.size >= MAX_SESSIONS) return send(res, 429, 'Trop de sessions actives');
+        }
         const newSid = rand();
         sessions.set(newSid, { userId: user.id, username: user.global_name || user.username, avatar: user.avatar, csrf: rand(), expires: Date.now() + SESSION_MS, lastSeen: Date.now(), ip });
         require('./audit').record({ userId: user.id, user: user.username, source: 'web', action: 'connexion', details: `IP ${ip}` });
@@ -775,7 +816,7 @@ function start(client, guildId) {
       if (!guild) return send(res, 503, page(sess, '', 'Serveur indisponible', '<p>Le bot n\'est pas connecté au serveur.</p>'));
 
       // Les droits sont revérifiés à chaque requête (un admin rétrogradé perd l'accès)
-      const member = await guild.members.fetch(sess.userId).catch(() => null);
+      const member = await guild.members.fetch({ user: sess.userId, force: true }).catch(() => null);
       if (!isAdmin(guild, member)) {
         sessions.delete(sid);
         return send(res, 403, page(null, '', 'Accès refusé', '<p>Tu n\'as plus les droits d\'administration.</p>'));
@@ -794,18 +835,20 @@ function start(client, guildId) {
         return res.end(JSON.stringify(liveStats(guild)));
       }
       if (req.method === 'POST') {
+        if (!validPostHeaders(req)) return send(res, 403, 'Requête refusée');
         const body = await readBody(req, url.pathname === '/emojis' ? 600_000 : 200_000); // envoi d'image (émojis)
         if (!sameToken(body.get('csrf'), sess.csrf)) return send(res, 403, page(sess, '', 'Requête refusée', '<p>Jeton de sécurité invalide, recharge la page.</p>'));
         const handler = pages[`POST ${url.pathname}`];
         if (!handler) return send(res, 404, page(sess, '', 'Introuvable', ''));
-        const flash = await settings.withActor({ user: sess.username, userId: sess.userId, source: 'web', page: url.pathname }, () => handler(guild, sess, body)).catch((e) => `❌ ${e.message}`);
+        let flash = await settings.withActor({ user: sess.username, userId: sess.userId, source: 'web', page: url.pathname }, () => handler(guild, sess, body)).catch((e) => `❌ ${e.message}`);
+        flash = require('./redact').redact(flash);
         sess.flash = flash;
         console.log(`🌐 ${sess.username} : ${url.pathname} — ${flash}`);
         require('./audit').record({ userId: sess.userId, user: sess.username, source: 'web', action: url.pathname, details: `${body.get('action') ?? ''} → ${flash}` });
         return redirect(res, url.pathname === '/sauvegardes' ? '/sauvegardes' : url.pathname);
       }
 
-      const handler = pages[url.pathname];
+      const handler = Object.hasOwn(pages, url.pathname) && pages[url.pathname];
       if (!handler) return send(res, 404, page(sess, '', 'Page introuvable', '<a class="btn" href="/">Accueil</a>'));
       const { title, body, refresh, script } = await handler(guild, sess, url.searchParams);
       const flash = sess.flash;
@@ -813,6 +856,8 @@ function start(client, guildId) {
       const nonce = script ? crypto.randomBytes(16).toString('base64') : null;
       return send(res, 200, page(sess, url.pathname, title, body, flash, refresh, nonce, script), {}, nonce);
     } catch (err) {
+      if (req.aborted || res.destroyed || res.writableEnded) return;
+      if (err instanceof RequestError) return send(res, err.status, err.message, { Connection: 'close' });
       console.error('Tableau de bord :', err);
       // Aucun détail technique montré au visiteur (il est dans le journal d'erreurs)
       send(res, 500, page(null, '', 'Erreur', '<p>Une erreur est survenue. Elle a été enregistrée dans le journal du bot.</p><a class="btn" href="/">Accueil</a>'));
@@ -822,12 +867,13 @@ function start(client, guildId) {
   // Coupe les connexions trop lentes (attaque « slowloris »)
   server.headersTimeout = 15_000;
   server.requestTimeout = 30_000;
+  server.maxRequestsPerSocket = 100;
   server.keepAliveTimeout = 5_000;
   server.on('error', (err) => console.error(`❌ Tableau de bord (port ${PORT}) :`, err.message));
   server.listen(PORT, HOST, () => console.log(`🌐 Tableau de bord : ${BASE} (écoute sur ${HOST}:${PORT})`));
   setInterval(() => {
     const now = Date.now();
-    for (const [k, s] of sessions) if (s.expires < now) sessions.delete(k);
+    for (const [k, s] of sessions) if (s.expires < now || now - s.lastSeen > IDLE_MS) sessions.delete(k);
     for (const [k, e] of oauthStates) if (e < now) oauthStates.delete(k);
     for (const [k, h] of hits) if (h.reset < now) hits.delete(k);
   }, 3600_000).unref();

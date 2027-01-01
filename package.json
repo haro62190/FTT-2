@@ -9,7 +9,7 @@
     "start": "node src/bot.js",
     "check": "node scripts/check.js",
     "dev": "node scripts/dev.js",
-    "test": "node --test \"tests/**/*.test.js\" \"tests/**/*.test.mts\"",
+    "test": "node --require ./tests/network-guard.cjs --test \"tests/**/*.test.js\" \"tests/**/*.test.mts\"",
     "typecheck": "tsc -p .",
     "migrate:twitch": "node scripts/migrate-twitch.mts",
     "guide": "node scripts/guide.js",
@@ -25,7 +25,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "discord.js": "^14.28.1",
     "dotenv": "^16.4.5",
-    "ws": "^8.23.1"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

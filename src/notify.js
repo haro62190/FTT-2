@@ -177,7 +177,7 @@ async function handleInteraction(i) {
   if (id === 'nf:roles') {
     for (const r of notifRoles()) {
       const role = findRole(i.guild, r.key);
-      if (!role?.editable) continue;
+      if (!require('./role-safety').safeAutomaticRole(role, i.guild)) continue;
       const want = i.values.includes(r.key);
       if (want && !member.roles.cache.has(role.id)) await member.roles.add(role, 'Préférences de notification').catch(() => {});
       if (!want && member.roles.cache.has(role.id)) await member.roles.remove(role, 'Préférences de notification').catch(() => {});

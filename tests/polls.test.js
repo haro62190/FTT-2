@@ -58,7 +58,7 @@ test('accueil personnalisé : guide adapté, rôles donnés, jeux ajoutés au pr
   const { Collection } = require('discord.js');
   const ob = require('../src/onboarding');
   const { db } = require('../src/store');
-  const mk = (key, name) => ({ id: key, name, editable: true });
+  const mk = (key, name) => ({ id: key, name, editable: true, permissions: new (require('discord.js').PermissionsBitField)(0n) });
   const roleList = [mk('r_live', '🔴 Notif Live'), mk('r_gamer', '🕹️ Joueur'), mk('r_art', '🎨 Artiste')];
   const channels = new Collection([['c1', { id: 'c1', name: '🔴┃en-live', toString: () => '<#c1>' }], ['c2', { id: 'c2', name: '🎮┃recherche-joueurs', toString: () => '<#c2>' }]]);
   const guild = { channels: { cache: channels }, roles: { cache: new Collection(roleList.map((r) => [r.id, r])) } };

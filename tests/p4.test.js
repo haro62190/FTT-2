@@ -257,7 +257,7 @@ test('salons par jeu : créés une seule fois, cachés aux non-joueurs, rôles s
       everyone: { id: 'G' },
       cache: roles,
       create: async (o) => {
-        const r = { id: `r${++n}`, name: o.name, editable: true, members: new Collection() };
+        const r = { id: `r${++n}`, name: o.name, editable: true, permissions: new PermissionsBitField(0n), members: new Collection() };
         roles.set(r.id, r);
         return r;
       },

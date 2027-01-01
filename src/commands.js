@@ -459,12 +459,16 @@ async function register(guild) {
   console.log(`⌨️  ${commands.length} commandes / enregistrées`);
 }
 
+function canUse(interaction, cmd) {
+  const required = cmd.data.default_member_permissions;
+  return !required || (!!interaction.user?.id && interaction.user.id === interaction.guild?.ownerId) || !!interaction.memberPermissions?.has(BigInt(required));
+}
+
 async function handle(interaction, ctx) {
   const cmd = byName.get(interaction.commandName);
   if (!cmd) return;
   // Double vérification des permissions : les réglages Discord « Intégrations » peuvent être modifiés à la main
-  const required = cmd.data.default_member_permissions;
-  if (required && interaction.user.id !== interaction.guild?.ownerId && !interaction.memberPermissions?.has(BigInt(required))) {
+  if (!canUse(interaction, cmd)) {
     return interaction.reply({ content: '⛔ Tu n\'as pas la permission d\'utiliser cette commande.', flags: MessageFlags.Ephemeral });
   }
   const maint = require('./settings').maintenance();
@@ -493,7 +497,7 @@ async function handle(interaction, ctx) {
 /** Suggestions pendant la frappe (options avec autocomplétion). */
 async function autocomplete(interaction) {
   const cmd = byName.get(interaction.commandName);
-  if (!cmd?.autocomplete) return interaction.respond([]).catch(() => {});
+  if (!cmd?.autocomplete || !canUse(interaction, cmd)) return interaction.respond([]).catch(() => {});
   try {
     await cmd.autocomplete(interaction);
   } catch (err) {

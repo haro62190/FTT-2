@@ -100,7 +100,7 @@ async function syncMember(member, games) {
   const removed = [];
   for (const game of require('./onboarding').gameList()) {
     const role = roleFor(member.guild, game);
-    if (!role?.editable) continue;
+    if (!require('./role-safety').safeAutomaticRole(role, member.guild)) continue;
     const want = games.includes(game);
     const has = member.roles.cache.has(role.id);
     if (want && !has) await member.roles.add(role, 'Jeux choisis').then(() => added.push(game)).catch(() => {});

@@ -113,7 +113,7 @@ module.exports = ({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }) =>
         <div><p><b>Bot :</b> ${esc(guild.client.user.username)} · surnom <b>${esc(guild.members.me?.nickname ?? '—')}</b></p>
         <p><b>Serveur :</b> ${esc(guild.name)}</p><p class="muted">${custom ? 'Logo personnalisé (envoyé depuis le site ou /logo).' : 'Logo officiel (assets/icon.png).'}</p></div></div></div>
         <form method="post" class="card">${csrf(sess)}${hidden('action', 'set')}<h3>Changer le logo</h3>
-        <label>Lien d'une image (PNG, JPG, GIF ou WEBP, 8 Mo max) — par ex. clic droit sur une image dans Discord → « Copier le lien »</label>
+        <label>Lien d’une image hébergée sur Discord (PNG, JPG, GIF ou WEBP, 8 Mo max) — clic droit sur une image → « Copier le lien »</label>
         <input type="text" name="url" placeholder="https://…" required>
         <label>Appliquer à</label><select name="where"><option value="both">Serveur + bot</option><option value="guild">Serveur seulement</option><option value="bot">Bot seulement</option></select>
         <button>Appliquer</button></form>
@@ -135,13 +135,7 @@ module.exports = ({ esc, csrf, checkbox, fetchMembers, memberName, fmtDate }) =>
         fs.rmSync(custom, { force: true });
         image = iconPath();
       } else {
-        const url = String(body.get('url') ?? '').trim();
-        if (!/^https:\/\//.test(url)) return '❌ Le lien doit commencer par https://';
-        const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-        const type = res.headers.get('content-type') ?? '';
-        if (!res.ok || !/^image\/(png|jpe?g|gif|webp)/.test(type)) return '❌ Ce lien n\'est pas une image PNG, JPG, GIF ou WEBP.';
-        image = Buffer.from(await res.arrayBuffer());
-        if (image.length > 8 * 1024 * 1024) return '❌ Image trop lourde (8 Mo max).';
+        image = await require('./image-download').downloadImage(String(body.get('url') ?? '').trim(), 8 * 1024 * 1024);
         fs.mkdirSync(path.dirname(custom), { recursive: true });
         fs.writeFileSync(custom, image);
       }

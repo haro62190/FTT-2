@@ -1,7 +1,7 @@
 require('./setup');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Collection } = require('discord.js');
+const { Collection, PermissionsBitField } = require('discord.js');
 const { db } = require('../src/store');
 
 test('réputation : 3 merci par jour, pas deux fois la même personne, pas soi-même', () => {
@@ -23,7 +23,7 @@ test('membre du mois : plusieurs critères pondérés, rôle, ryō et remise à 
   const r = s.motmRanking();
   assert.equal(r[0].userId, 'm2', 'le plus complet gagne, pas seulement le plus d\'XP');
   const sent = [];
-  const role = { id: 'motm', name: '🌟 Membre du mois', editable: true, members: new Collection() };
+  const role = { id: 'motm', name: '🌟 Membre du mois', editable: true, permissions: new PermissionsBitField(0n), members: new Collection() };
   const member = { id: 'm2', displayName: 'M2', roles: { add: async () => sent.push('role') } };
   const ann = { id: 'ann', name: '📡┃annonces', send: async (p) => sent.push(p) };
   const guild = { channels: { cache: new Collection([['ann', ann]]) }, roles: { cache: new Collection([['motm', role]]) }, members: { fetch: async () => member } };

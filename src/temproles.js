@@ -8,6 +8,7 @@ const list = () => (db.tempRoles ??= []);
 
 /** Donne `role` à `member` pendant `ms` millisecondes (prolonge si déjà en cours). */
 async function grant(member, role, ms, reason) {
+  if (!require('./role-safety').safeAutomaticRole(role, member.guild)) throw new Error('Rôle temporaire non autorisé');
   await member.roles.add(role, reason);
   const existing = list().find((t) => t.userId === member.id && t.roleId === role.id);
   const until = Math.max(existing?.until ?? 0, Date.now()) + ms;

@@ -186,7 +186,7 @@ const commands = [
         fs.rmSync(custom, { force: true });
         image = require('./shared').iconPath();
       } else {
-        image = Buffer.from(await (await fetch(file.url)).arrayBuffer());
+        image = await require('./image-download').downloadImage(file.url, 8 * 1024 * 1024);
         // Gardé pour que /setup et les redémarrages réutilisent ce logo
         fs.mkdirSync(path.dirname(custom), { recursive: true });
         fs.writeFileSync(custom, image);
@@ -428,9 +428,7 @@ const commands = [
         const role = i.options.getRole('role');
         const rewards = { ...(settings.get('levels.rewards') ?? {}) };
         if (role) {
-          if (role.managed || role.id === i.guild.id) return i.reply(ephemeral('Ce rôle ne peut pas être donné.'));
-          if (role.permissions.has(P.Administrator) || role.permissions.has(P.ManageGuild)) return i.reply(ephemeral('⛔ Par sécurité, un rôle avec des permissions d\'administration ne peut pas être une récompense.'));
-          if (!role.editable) return i.reply(ephemeral('Ce rôle est au-dessus du rôle du bot : place le bot plus haut.'));
+          if (!require('./role-safety').safeAutomaticRole(role, i.guild)) return i.reply(ephemeral('⛔ Ce rôle ne peut pas être distribué automatiquement.'));
           rewards[lvl] = role.id;
         } else delete rewards[lvl];
         settings.set('levels.rewards', rewards);

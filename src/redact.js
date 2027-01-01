@@ -13,7 +13,9 @@ const SECRET_VARS = [
   'BOT_OAUTH_TOKEN',
 ];
 const TOKEN_RE = /[MNO][A-Za-z\d_-]{23,28}\.[\w-]{6,7}\.[\w-]{27,}/g; // forme d'un token de bot Discord
-const OAUTH_RE = /oauth:[a-z0-9]{10,}/gi; // jeton de chat Twitch
+const OAUTH_RE = /oauth:[a-z0-9]{10,}/gi;
+const BEARER_RE = /\bbearer\s+[a-z0-9._~+\/=\-]{8,}/gi;
+const SECRET_FIELD_RE = /(\b(?:access_token|refresh_token|client_secret|authorization|password|discord_token|api_key)\b[\"']?\s*[:=]\s*)(?:\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,}\]]+)/gi; // jeton de chat Twitch
 const extra = new Set();
 
 /** Ajoute un secret à masquer (ex. un jeton Twitch tout juste renouvelé). */
@@ -30,7 +32,7 @@ function redact(text) {
     if (v && v.length >= 8) out = out.split(v).join(`[${name} masqué]`);
   }
   for (const v of extra) out = out.split(v).join('[jeton masqué]');
-  return out.replace(TOKEN_RE, '[token masqué]').replace(OAUTH_RE, 'oauth:[masqué]');
+  return out.replace(TOKEN_RE, '[token masqué]').replace(OAUTH_RE, 'oauth:[masqué]').replace(BEARER_RE, 'Bearer [masqué]').replace(SECRET_FIELD_RE, '$1[masqué]');
 }
 
 module.exports = { redact, addSecret };

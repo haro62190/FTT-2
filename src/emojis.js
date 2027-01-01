@@ -155,9 +155,7 @@ const commands = [
         }
         const file = i.options.getAttachment('image');
         if (file.size > MAX_BYTES) throw new Error(`Image trop lourde (${Math.ceil(file.size / 1024)} Ko) : 256 Ko maximum.`);
-        const res = await fetch(file.url, { signal: AbortSignal.timeout(15_000) });
-        if (!res.ok) throw new Error('Impossible de lire l\'image.');
-        const data = Buffer.from(await res.arrayBuffer());
+        const data = await require('./image-download').downloadImage(file.url, MAX_BYTES);
         const emoji = await add(i.guild, { name: i.options.getString('nom') ?? nameFrom(file.name), data, by: i.user.username });
         return i.editReply(`✅ Émoji ajouté : ${emoji} \`:${emoji.name}:\``);
       } catch (e) {
